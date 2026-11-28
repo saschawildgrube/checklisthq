@@ -12,6 +12,7 @@
 * Update system requirements (versions) in wdk_website.inc (search for "WDK_SYSTEMREQUIREMENT_")
 * Test the updated version information in your lab environment
 * Zip the wdk folder and archive the zip file in the baseline folder 
+* Remove the ".git" folder from the zip file if contained
 * Commit and sync GitHub repository
 * Create a Tag named like the version
 * Create a Release named like the version
