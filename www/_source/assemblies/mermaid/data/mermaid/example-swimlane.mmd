@@ -1,0 +1,17 @@
+swimlane-beta
+    subgraph Customer["Customer"]
+        Request["Place order"]
+        Receive["Receive order"]
+    end
+    subgraph Sales["Sales"]
+        Check["Review order"]
+        Decision{"Available?"}
+        Notify["Notify customer"]
+    end
+    subgraph Warehouse["Warehouse"]
+        Pack["Pack items"]
+        Ship["Ship order"]
+    end
+    Request --> Check --> Decision
+    Decision -->|Yes| Pack --> Ship --> Receive
+    Decision -->|No| Notify --> Request

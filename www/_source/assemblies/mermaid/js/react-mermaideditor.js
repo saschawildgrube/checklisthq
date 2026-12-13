@@ -141,7 +141,7 @@ class MermaidEditor extends MermaidReactComponent
 		}
 		return e('div', { className: 'mermaideditor-editor' + (this.state.fullscreen ? ' mermaideditor-fullscreen' : '') },
 			e('div', { className: 'mermaideditor-toolbar', role: 'toolbar', 'aria-label': 'Mermaid editor controls' },
-				this.button('Download source', () => this.download(this.state.source, 'text/plain;charset=utf-8', 'diagram.mmd')),
+				this.button('Download source', () => this.download(this.state.source, 'text/plain;charset=utf-8', 'diagram.mmd'), !code.trim() || !this.state.svg || this.state.pending || !!this.state.error),
 				this.button('Download SVG', () => this.download(this.state.svg, 'image/svg+xml;charset=utf-8', 'diagram.svg'), !this.state.svg || this.state.pending || !!this.state.error),
 				e('a', { className: 'mermaideditor-docs', href: 'https://mermaid.js.org/intro/', target: '_blank', rel: 'noopener noreferrer' }, 'Mermaid docs'),
 				e('span', { className: 'mermaideditor-view-controls' },
