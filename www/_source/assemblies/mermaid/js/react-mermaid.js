@@ -26,7 +26,11 @@ class MermaidReactComponent extends WDKReactComponent
 	}
 	isMermaidLoaded()
 	{
-		return !!(window.MermaidSDK && window.MermaidSDK.library);
+		if (window.MermaidSDK)
+		{
+			return !!window.MermaidSDK.library;
+		}
+		return false;
 	}
 	handleMermaidReady()
 	{
@@ -50,12 +54,28 @@ class MermaidReactComponent extends WDKReactComponent
 	{
 		if (!this.isMermaidLoaded())
 		{
-			let message = 'Mermaid SDK has not been loaded.';
-			if (window.MermaidSDK && window.MermaidSDK.error)
+			if (window.MermaidSDK)
 			{
-				message = 'Unable to load the Mermaid SDK: ' + window.MermaidSDK.error;
+				if (window.MermaidSDK.error)
+				{
+					return e('div',
+					{
+						className: 'mermaid-loading mermaid-error',
+						role: 'alert'
+					}, 'Unable to load the Mermaid SDK: ' + window.MermaidSDK.error);
+				}
 			}
-			return e('div', { className: 'mermaid-error', role: 'alert' }, message);
+			return e('div',
+			{
+				className: 'mermaid-loading',
+				role: 'status',
+				'aria-busy': true,
+				'aria-label': 'Loading Mermaid'
+			}, e('span',
+			{
+				className: 'mermaid-loading-spinner',
+				'aria-hidden': true
+			}));
 		}
 		return this.renderMermaid();
 	}

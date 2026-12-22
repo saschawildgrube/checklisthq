@@ -44,7 +44,7 @@ if (!window.MermaidSDK)
 		}
 	};
 
-	Promise.resolve().then(() => {
+	Promise.resolve(window.MermaidDistributionReady).then(() => {
 		if (!window.mermaid)
 		{
 			throw new Error('The local Mermaid distribution has not been loaded.');

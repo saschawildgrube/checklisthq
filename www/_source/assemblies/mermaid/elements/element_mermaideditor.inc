@@ -13,7 +13,7 @@
 			$this->AddJavaScript('react-mermaidviewer');
 			$this->AddJavaScript('react-mermaideditor');
 			$this->AddStyleSheet('mermaideditor');
-			$this->GetWebsite()->ActivateFontAwesome4();
+			$this->GetWebsite()->ActivateFontAwesome5();
 		}
 
 		function RenderMermaidEditor($strCode, $strCallbackUpdate = '', $strCallbackSave = '')

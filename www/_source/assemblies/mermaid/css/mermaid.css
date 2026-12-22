@@ -18,3 +18,33 @@
     display: block;
     margin: 0 auto;
 }
+
+.mermaid-loading
+{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 360px;
+    height: 65vh;
+    background: #383d45;
+    color: #f1f3f5;
+    border: 1px solid #59616b;
+}
+
+.mermaid-loading-spinner
+{
+    width: 36px;
+    height: 36px;
+    border: 3px solid #59616b;
+    border-top-color: #f1f3f5;
+    border-radius: 50%;
+    animation: mermaid-loading-spin .8s linear infinite;
+}
+
+@keyframes mermaid-loading-spin
+{
+    to
+    {
+        transform: rotate(360deg);
+    }
+}

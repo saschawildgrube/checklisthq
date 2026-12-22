@@ -28,10 +28,13 @@ DEPENDENCIES
 
 	Mermaid 12.3.0 is vendored as js/mermaid-12.3.0.min.js (the complete browser distribution).
 	Include mermaid.inc and call ActivateMermaid($website) for standalone pages.
-	The helper registers the SDK through AddJavaScript('mermaid-sdk', 'mermaid-12.3.0.min', false) before mermaid.js.
+	The helper loads the public js/mermaid-12.3.0.min.js asynchronously through MermaidDistributionReady.
+	If no public distribution file exists, it uses the raw inline assembly distribution as a fallback.
+	mermaid.js waits for distribution loading and initializes the library before announcing SDK readiness.
 	Both React elements call the same helper before registering their React components.
 	No CDN import or separately downloaded diagram chunks are required.
-	MermaidReactComponent displays an error if the SDK is unavailable and refreshes when loading completes.
+	MermaidReactComponent displays a background canvas with a CSS spinner while the SDK loads and initializes.
+	It refreshes when loading completes and displays an error if loading or initialization fails.
 	Rendering uses strict security. mermaid.js explicitly renders plain .mermaid containers after DOM readiness and reveals them only after rendering.
 
 LAB EXAMPLES
