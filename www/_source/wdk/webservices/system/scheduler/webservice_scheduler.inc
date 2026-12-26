@@ -536,8 +536,23 @@
 			$strJobOutput = false;
 			if ($bIsWebservice == false)
 			{
-				$strJobOutput = HttpRequest($strJobURL,$arrayParams,$strMode,$nTimeoutSeconds);
-				if ($strJobOutput == false)
+				$arrayHttpRequest = array
+					(
+						"url" => $strJobURL,
+						"mode" => $strMode,
+						"timeout" => (int)$nTimeoutSeconds,
+						"verifytls" => true
+					);
+				if (StringLowerCase($strMode) == "get")
+				{
+					$arrayHttpRequest["params"] = $arrayParams;
+				}
+				else
+				{
+					$arrayHttpRequest["body"] = $arrayParams;
+				}
+				$strJobOutput = HttpRequest($arrayHttpRequest);
+				if ($strJobOutput === false)
 				{
 					$this->SetError("JOB_EXECUTION");	
 				}
@@ -568,7 +583,7 @@
 			}
 			$stopwatch->Stop();
 			$this->Trace("Seconds elapsed in http request: ".$stopwatch->GetSeconds());
-			if ($strJobOutput == false)
+			if ($strJobOutput === false)
 			{
 				if (ArrayKeyExists($arrayParams,"accesscode") == true)
 				{
@@ -582,7 +597,7 @@
 						"jobid" => $strJobID,
 						"jobname" => $strJobName,
 						"joburl" => $strJobURL,
-						"timeout" => $nTimeoutSeconds,
+						"timeout" => (int)$nTimeoutSeconds,
 						"postparams" => MakeURLParameters($arrayParams,", ")
 						)
 					);				

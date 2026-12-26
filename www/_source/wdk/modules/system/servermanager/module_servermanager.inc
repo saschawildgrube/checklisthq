@@ -24,6 +24,7 @@
 		function OnInit()
 		{
 			$this->m_arrayErrors = array();
+			$this->SetOutputItem("RESULT","");
 			
 			/*
 			$arrayToolbarConfig = array(
@@ -32,7 +33,7 @@
 				);
 			*/
 			$arrayToolbarConfig = array(
-				"dashboard" => array("refresh")
+				"dashboard" => array("refresh","autorefresh")
 				);
 			
 			$this->SetToolbarConfig($arrayToolbarConfig);
@@ -45,6 +46,8 @@
 			$this->Trace("OnRenderModule(\"$strState\")");
 			switch ($strState)
 			{
+				case "resetlogs":
+					return $this->StateResetLogs();
 				case "help":
 					return $this->StateHelp();
 				case "":
@@ -63,6 +66,7 @@
 			{
 				$arrayParams = array();
 				$arrayParams[$this->GetModuleVarNameState()] = "help";
+				$arrayParams[$this->GetModuleVarName("autorefresh")] = $this->GetModuleVar("autorefresh");
 				$strLink = $this->GetWebsite()->MakeURL($arrayParams);
 				$toolbarDef->AddTool($strLink, "help", "?TID_SERVERMANAGER_TOOL_HELP?");
 			}
@@ -72,6 +76,7 @@
 			{
 				$arrayParams = array();
 				$arrayParams[$this->GetModuleVarNameState()] = "dashboard";
+				$arrayParams[$this->GetModuleVarName("autorefresh")] = $this->GetModuleVar("autorefresh");
 				$strLink = $this->GetWebsite()->MakeURL($arrayParams);
 				$toolbarDef->AddTool($strLink, "list", "?TID_SERVERMANAGER_TOOL_DASHBOARD?");
 			}
@@ -80,10 +85,30 @@
 			{ 
 				$arrayParams = array();
 				$arrayParams[$this->GetModuleVarNameState()] = "dashboard";
+				$arrayParams[$this->GetModuleVarName("autorefresh")] = $this->GetModuleVar("autorefresh");
 				$strLink = $this->GetWebsite()->MakeURL($arrayParams);
-				$toolbarDef->AddTool($strLink, "refresh", "?TID_SERVERMANAGER_TOOL_REFRESH?");
+				$toolbarDef->AddTool($strLink, "sync", "?TID_SERVERMANAGER_TOOL_REFRESH?");
 			}
 
+
+			if ($this->IsToolVisible("autorefresh"))
+			{
+				$arrayParams = array();
+				$arrayParams[$this->GetModuleVarNameState()] = "dashboard";
+				$arrayParams[$this->GetModuleVarName("autorefresh")] = $this->GetModuleVar("autorefresh");
+				$arrayParams[$this->GetModuleVarName("server_index")] = "";
+				$arrayParams[$this->GetModuleVarName("autorefresh")] = "0";
+				$strIcon = "pause";
+				$strLabel = "?TID_SERVERMANAGER_TOOL_STOP_AUTOREFRESH?";
+				if ($this->GetModuleVar("autorefresh") == "0")
+				{
+					$arrayParams[$this->GetModuleVarName("autorefresh")] = "1";
+					$strIcon = "play";
+					$strLabel = "?TID_SERVERMANAGER_TOOL_START_AUTOREFRESH?";
+				}
+				$strLink = $this->GetWebsite()->MakeURL($arrayParams);
+				$toolbarDef->AddTool($strLink, $strIcon, $strLabel);
+			}
 
 			$toolbar = new CToolbarElement($this->GetWebsite(),"default");
 			$this->SetOutputItem("TOOLBAR",$toolbar->RenderToolbar($toolbarDef)); 
@@ -119,8 +144,61 @@
 		}
 
 		
+		function StateResetLogs()
+		{
+			$strMessage = "?TID_SERVERMANAGER_RESETLOGS_CONFIGERROR?";
+			$strStyle = "error";
+			$strServerIndex = $this->GetModuleVar("server_index");
+			$arrayServers = $this->GetServers();
+			if ($strServerIndex != "")
+			{
+				if (ArrayKeyExists($arrayServers,$strServerIndex))
+				{
+					$arrayServer = $arrayServers[$strServerIndex];
+					$strURL = ArrayGetValue($arrayServer,"webservice","url");
+					if ($strURL != "")
+					{
+						$strServerName = ArrayGetValue($arrayServer,"name");
+						$strAccessCode = $this->GetConfig('server_'.StringLowerCase($strServerName).'_accesscode');
+						if ($strAccessCode == '')
+						{
+							$strAccessCode = $this->GetConfig('server_default_accesscode');
+						}
+						$arrayParams = array();
+						$arrayParams["command"] = "resetlogs";
+						if ($strAccessCode != "")
+						{
+							$arrayParams["accesscode"] = $strAccessCode;
+						}
+						$consumer = new CWebServiceConsumerWebApplication($this->GetWebsite());
+						$consumer->ConsumeWebService($strURL,$arrayParams,120);
+						$strError = $consumer->GetError();
+						$strMessage = "?TID_SERVERMANAGER_RESETLOGS_FAILED?";
+						if ($strError == "")
+						{
+							if ($consumer->GetResultValue("RESETLOGS_SUCCESS") == "1")
+							{
+								$strMessage = "?TID_SERVERMANAGER_RESETLOGS_SUCCESS?";
+								$strStyle = "info";
+							}
+						}
+						$strMessage = HtmlEncode($strServerName).": ".$strMessage;
+						if ($strError != "")
+						{
+							$strMessage .= " (".HtmlEncode($strError).")";
+						}
+					}
+				}
+			}
+			$message = new CMessageElement($this->GetWebsite(),$strStyle);
+			$this->SetOutputItem("RESULT",$message->RenderMessage($strMessage));
+			return $this->StateDashboard();
+		}
+
+
 		function StateDashboard()
 		{
+			$this->SetState("dashboard");
 			$this->RenderToolBar();
 			
 			$arrayServers = $this->GetServers();
@@ -138,7 +216,8 @@
 				"PLESK_VERSION" => "?TID_SERVERMANAGER_LABEL_PLESK_VERSION?",
 				"OS_NAME" => "?TID_SERVERMANAGER_LABEL_OS_NAME?",
 				"OS_VERSION" => "?TID_SERVERMANAGER_LABEL_OS_VERSION?",
-				"PHP_VERSION" => "?TID_SERVERMANAGER_LABEL_PHP_VERSION?");
+				"PHP_VERSION" => "?TID_SERVERMANAGER_LABEL_PHP_VERSION?",
+				"RESETLOGS" => "");
 			
 			$this->IncludeElement("format");
 			$formatError = new CFormatElement($this->GetWebsite(),"testfailed");
@@ -148,7 +227,7 @@
 			$arrayPHPVersions = array();
 			$strHighestPHPVersion = "";
 			
-			foreach ($arrayServers as $arrayServer)
+			foreach ($arrayServers as $strServerIndex => $arrayServer)
 			{
 				$strName = ArrayGetValue($arrayServer,"name");
 				$strIP = "";
@@ -186,7 +265,12 @@
 						$consumer = new CWebServiceConsumerWebApplication($this->GetWebsite());	
 						$arrayParams = array();
 						$arrayParams["command"] = "status";
-						$strAccessCode = ArrayGetValue($arrayWebservice,"accesscode");
+						$strServerName = ArrayGetValue($arrayServer,"name");
+						$strAccessCode = $this->GetConfig('server_'.StringLowerCase($strServerName).'_accesscode');
+						if ($strAccessCode == '')
+						{
+							$strAccessCode = $this->GetConfig('server_default_accesscode');
+						}
 						if ($strAccessCode != "")
 						{
 							$arrayParams["accesscode"] = $strAccessCode;
@@ -239,6 +323,13 @@
 						$strPleskStatus = $link->RenderLink($strPleskURL,$strPleskLinkLabel,true);						
 					} 
 				}
+				$arrayParams = array();
+				$arrayParams[$this->GetModuleVarNameState()] = "resetlogs";
+				$arrayParams[$this->GetModuleVarName("autorefresh")] = $this->GetModuleVar("autorefresh");
+				$arrayParams[$this->GetModuleVarName("server_index")] = $strServerIndex;
+				$strResetLogsURL = $this->GetWebsite()->MakeURL($arrayParams);
+				$linkicon = new CLinkIconElement($this->GetWebsite(),"default");
+				$strResetLogs = $linkicon->RenderLinkIcon($strResetLogsURL,"broom","?TID_SERVERMANAGER_TOOL_RESETLOGS?");
 				$arrayDashboard[] = array(
 					"NAME" => $strName,
 					"STATUS" => $strStatus,
@@ -251,7 +342,8 @@
 					"PLESK_VERSION" => $strPleskVersion,
 					"OS_NAME" => $strOSName,
 					"OS_VERSION" => $strOSVersion,
-					"PHP_VERSION" => $strPHPVersion);
+					"PHP_VERSION" => $strPHPVersion,
+					"RESETLOGS" => $strResetLogs);
 				$arrayPleskVersions[] = $strPleskVersion;
 				if ($strPleskVersion != "" &&
 					($strHighestPleskVersion == "" || CompareVersion($strPleskVersion,$strHighestPleskVersion,4) > 0))
@@ -295,7 +387,14 @@
 			
 
 			
-			$this->GetWebsite()->Redirect($this->GetWebsite()->MakeSelfURL(),10);
+			$arrayParams = array();
+			$arrayParams[$this->GetModuleVarNameState()] = "dashboard";
+			$arrayParams[$this->GetModuleVarName("autorefresh")] = $this->GetModuleVar("autorefresh");
+			$arrayParams[$this->GetModuleVarName("server_index")] = "";
+			if ($this->GetModuleVar("autorefresh") != "0")
+			{
+				$this->GetWebsite()->Redirect($this->GetWebsite()->MakeURL($arrayParams),10);
+			}
 			
 			return "dashboard";
 		}

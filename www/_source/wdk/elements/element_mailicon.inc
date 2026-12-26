@@ -12,6 +12,7 @@
 				$strStyleID,
 				false,
 				true);
+			$this->GetWebsite()->ActivateFontAwesome5();
 		}
 		
 		function RenderMailIcon($strMail, $strToolTip, $strSubject = '', $strBody = '')

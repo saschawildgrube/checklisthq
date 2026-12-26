@@ -35,6 +35,13 @@
 			return true;
 		}
 		
+		// Return false to stop request processing; return true to continue.
+		function OnCommand($strCommand)
+		{
+			$this->Trace('OnCommand');
+			return true;
+		}
+
 		function OnGetWebsiteTitle()
 		{
 			$this->Trace('OnGetWebsiteTitle');

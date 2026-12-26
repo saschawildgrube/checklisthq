@@ -48,13 +48,14 @@
 			*/
 			
 			
-			$arrayResult = array();
-			$bResult = ShellExecute(
-				"env",
-				array("x='() { :;}; ec"."ho vulnerable' bash -c \"ec"."ho this is a test\""),
-				array(),
-				"",
-				$arrayResult);
+			$arrayResult = ShellExecute(
+				array
+				(
+					"command" => "env",
+					"params" => array("x='() { :;}; ec"."ho vulnerable' bash -c \"ec"."ho this is a test\"")
+				)
+			);
+			$bResult = ($arrayResult !== false);
 
 			$this->Trace("bResult = ".RenderValue($bResult));				
 			$this->Trace($arrayResult);
@@ -111,24 +112,26 @@
 			}
 		
 
-			$arrayResult = array();
-			$bResult = ShellExecute(
-				"date",
-				array(""),
-				array(),
-				"",
-				$arrayResult);
+			$arrayResult = ShellExecute(
+				array
+				(
+					"command" => "date",
+					"params" => array("")
+				)
+			);
+			$bResult = ($arrayResult !== false);
 			$strDate = ArrayGetValue($arrayResult,"stdout");
 			$this->Trace("");
 			$this->Trace("date returns \"".$strDate."\"");
 							
-			$arrayResult = array();
-			$bResult = ShellExecute(
-				"env",
-				array("X='() { (shellshocker.net)=>\' bash -c \"".GetTempDir()."ec"."ho date\"; cat ".GetTempDir()."ec"."ho; rm ".GetTempDir()."ec"."ho"),
-				array(),
-				"",
-				$arrayResult);
+			$arrayResult = ShellExecute(
+				array
+				(
+					"command" => "env",
+					"params" => array("X='() { (shellshocker.net)=>\' bash -c \"".GetTempDir()."ec"."ho date\"; cat ".GetTempDir()."ec"."ho; rm ".GetTempDir()."ec"."ho")
+				)
+			);
+			$bResult = ($arrayResult !== false);
 
 			$this->Trace("bResult = ".RenderValue($bResult));				
 			$this->Trace($arrayResult);
@@ -168,13 +171,14 @@
 			
 		
 			
-			$arrayResult = array();
-			$bResult = ShellExecute(
-				"env",
-				array("X=' () { }; ec"."ho hello' bash -c 'date'"),
-				array(),
-				"",
-				$arrayResult);
+			$arrayResult = ShellExecute(
+				array
+				(
+					"command" => "env",
+					"params" => array("X=' () { }; ec"."ho hello' bash -c 'date'")
+				)
+			);
+			$bResult = ($arrayResult !== false);
 
 			$this->Trace("bResult = ".RenderValue($bResult));				
 			$this->Trace($arrayResult);
@@ -221,13 +225,14 @@
 			
 		
 			
-			$arrayResult = array();
-			$bResult = ShellExecute(
-				"bash",
-				array("-c 'true <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF' || ec"."ho \"CVE-2014-7186 vulnerable, redir_stack\""),
-				array(),
-				"",
-				$arrayResult);
+			$arrayResult = ShellExecute(
+				array
+				(
+					"command" => "bash",
+					"params" => array("-c 'true <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF <<EOF' || ec"."ho \"CVE-2014-7186 vulnerable, redir_stack\"")
+				)
+			);
+			$bResult = ($arrayResult !== false);
 
 			$this->Trace("bResult = ".RenderValue($bResult));				
 			$this->Trace($arrayResult);
@@ -272,13 +277,14 @@
 			
 		
 			
-			$arrayResult = array();
-			$bResult = ShellExecute(
-				"",
-				array("(for x in {1..200} ; do ec"."ho \"for x".'$'."x in ; do :\"; done; for x in {1..200} ; do ec"."ho done ; done) | bash || ec"."ho \"CVE-2014-7187 vulnerable, word_lineno\""),
-				array(),
-				"",
-				$arrayResult);
+			$arrayResult = ShellExecute(
+				array
+				(
+					"command" => "",
+					"params" => array("(for x in {1..200} ; do ec"."ho \"for x".'$'."x in ; do :\"; done; for x in {1..200} ; do ec"."ho done ; done) | bash || ec"."ho \"CVE-2014-7187 vulnerable, word_lineno\"")
+				)
+			);
+			$bResult = ($arrayResult !== false);
 
 			$this->Trace("bResult = ".RenderValue($bResult));				
 			$this->Trace($arrayResult);
@@ -325,13 +331,14 @@
 			
 		
 			
-			$arrayResult = array();
-			$bResult = ShellExecute(
-				"",
-				array("shellshocker='() { ec"."ho You are vulnerable; }' bash -c shellshocker"),
-				array(),
-				"",
-				$arrayResult);
+			$arrayResult = ShellExecute(
+				array
+				(
+					"command" => "",
+					"params" => array("shellshocker='() { ec"."ho You are vulnerable; }' bash -c shellshocker")
+				)
+			);
+			$bResult = ($arrayResult !== false);
 
 			$this->Trace("bResult = ".RenderValue($bResult));				
 			$this->Trace($arrayResult);
@@ -370,13 +377,14 @@
 			
 		
 			
-			$arrayResult = array();
-			$bResult = ShellExecute(
-				"bash",
-				array("-c \"f() { x() { _;}; x() { _;} <<a; }\" 2>/dev/null || ec"."ho vulnerable"),
-				array(),
-				"",
-				$arrayResult);
+			$arrayResult = ShellExecute(
+				array
+				(
+					"command" => "bash",
+					"params" => array("-c \"f() { x() { _;}; x() { _;} <<a; }\" 2>/dev/null || ec"."ho vulnerable")
+				)
+			);
+			$bResult = ($arrayResult !== false);
 
 			$this->Trace("bResult = ".RenderValue($bResult));				
 			$this->Trace($arrayResult);

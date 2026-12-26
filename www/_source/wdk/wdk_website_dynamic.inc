@@ -154,7 +154,7 @@
 				
 				$strData = $consumer->GetResultValue("SESSION","DATA");
 						
-				$this->Trace("OnSessionRead: Serialized data read from session:\n\"$strData\"");
+				// Session data may contain server-only encryption keys; do not trace it.
 				$arrayData = ArrayUnpack($strData);
 				
 				if (!is_array($arrayData))
@@ -185,7 +185,7 @@
 				}
 				
 				$strData = ArrayPack($arrayData);
-				$this->Trace("OnSessionWrite: Serialized data to be written:\n\"$strData\"");
+				// Session data may contain server-only encryption keys; do not trace it.
 				
 				$arrayParams = array();
 				$arrayParams["command"] = "write";

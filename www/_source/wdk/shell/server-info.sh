@@ -4,7 +4,7 @@ echo ""
 echo ""
 
 echo "####################################################################################"
-echo "Server Check START"
+echo "Server Info START"
 echo "####################################################################################"
 echo ""
 
@@ -43,6 +43,10 @@ cat /etc/os-release
 echo ""
 echo ""
 
+echo "### Kernel Version"
+uname -r
+echo ""
+echo ""
 
 echo "### Plesk Version:"
 plesk version
@@ -119,6 +123,6 @@ echo ""
 echo ""
 
 echo "####################################################################################"
-echo "Server Check END"
+echo "Server Info END"
 echo "####################################################################################"
 echo ""

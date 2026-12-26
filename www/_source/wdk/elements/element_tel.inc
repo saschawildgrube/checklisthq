@@ -14,6 +14,7 @@
 				$strStyleID,
 				false,
 				true);
+			$this->GetWebsite()->ActivateFontAwesome5();
 		}
 		
 		function RenderTel($strTel, $strText = '')

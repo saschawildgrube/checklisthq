@@ -18,7 +18,7 @@
 		function TestCase_GenericOutputItems($strContent,$arrayExpectedOutput)
 		{
 			$this->TestCase_CheckURL(
-				$strTestWebsiteURL = "http://".GetRootURL()."quality/testwebsite/?content=test-genericoutputitem-".$strContent,
+				$strTestWebsiteURL = "https://".GetRootURL()."quality/testwebsite/?content=test-genericoutputitem-".$strContent,
 				$arrayExpectedOutput);
 		}
 		
@@ -29,7 +29,7 @@
 			
 			for ($nCount = 1; $nCount <= 15; $nCount++)
 			{
-				$arrayExpectedOutput[] = '<a href="http://'.GetRootURL().'quality/testwebsite/en/test'.$nCount;
+				$arrayExpectedOutput[] = '<a href="https://'.GetRootURL().'quality/testwebsite/en/test'.$nCount;
 			}
 			
 			$this->TestCase_GenericOutputItems(

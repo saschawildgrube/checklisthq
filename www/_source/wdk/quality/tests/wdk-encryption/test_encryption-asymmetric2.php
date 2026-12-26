@@ -1,6 +1,6 @@
 <?php
 	
-	require_once("testcase_encryption-asymmetric.inc");
+	require_once(GetWDKDir()."wdk_unittest_encryption-asymmetric.inc");
 		
 	class CTest extends CEncryptAsymmetricUnitTest
 	{
@@ -9,11 +9,7 @@
 			parent::__construct();
 		}
 		
-		function OnInit()
-		{
-			$this->SetActive(false); // key generation on headless systems takes too long on some systems.
-			return parent::OnInit();
-		}
+
 
 
 
@@ -29,8 +25,8 @@
 			$strMessage .= "CATEGORYID              : uzdaoiusdzoasiudzoasiudzaosiud\n";
 			$strMessage .= "COURSEID                : jhalkjdhaslkjdhalskdjhalskjdh\n";
 			$strMessage .= "\n";
-			$strMessage .= "NAME   : öäöüöäöüöäüöäüöä\n";
-			$strMessage .= "ADDRESS: öäöüöäöüöäüöäüöä\n";
+			$strMessage .= "NAME   : ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½\n";
+			$strMessage .= "ADDRESS: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½\n";
 			$strMessage .= "PHONE  : 123456789\n";
 			$strMessage .= "EMAIL  : sascha@wildgrube.com\n";
 			$strMessage .= "MEMBER : true\n";
@@ -53,7 +49,7 @@
 			$strMessage .= "BANK ACCOUNT OWNER : test test\n";
 			$strMessage .= "BANK ACCOUNT NUMBER: 50021020202\n";
 			$strMessage .= "BANK ID            : 50010060\n";
-			$strMessage .= "BANK NAME          : ACME Bänk";
+			$strMessage .= "BANK NAME          : ACME Bï¿½nk";
 
 			$this->TestCase_EncryptAsymmetric(
 				$strMessage);

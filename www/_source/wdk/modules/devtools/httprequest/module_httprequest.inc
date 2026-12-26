@@ -133,9 +133,12 @@
 				'METHOD',
 				$this->GetModuleVarName('method'),
 				'?TID_HTTPREQUEST_LABEL_METHOD?',
-				array(
+				array
+				(
 					'get' => 'GET',
-					'post' => 'POST'),
+					'post' => 'POST',
+					'patch' => 'PATCH'
+				),
 				$strMethod); 
 
 			$formDef->AddControlSeparator();
@@ -201,7 +204,9 @@
 			$strMethod = $this->GetModuleVar('method');
 			$bParamsRaw = GetBoolValue($this->GetModuleVar('paramsraw'));
 
-			if ($strMethod == 'post')
+			$bHasBody = ArrayValueExists(array('post','patch'),$strMethod);
+
+			if ($bHasBody)
 			{
 				$strParams = $this->GetModuleVarInsecure("params");
 				if ($bParamsRaw == true)
@@ -236,17 +241,28 @@
 			
 			$stopwatch = new CStopWatch();
 			$stopwatch->Start();
-			$strResponse = HttpRequest(
-				$strURL,
-				$arrayParams,
-				$strMethod,
-				30,
-				$arrayCookies,
-				$arrayHeaders,
-				true);
+			$arrayHttpRequest = array
+				(
+					"url" => $strURL,
+					"mode" => $strMethod,
+					"timeout" => 30,
+					"cookies" => $arrayCookies,
+					"headers" => $arrayHeaders,
+					"headersinoutput" => true,
+					"verifytls" => true
+				);
+			if (StringLowerCase($strMethod) == "get")
+			{
+				$arrayHttpRequest["params"] = $arrayParams;
+			}
+			else
+			{
+				$arrayHttpRequest["body"] = $arrayParams;
+			}
+			$strResponse = HttpRequest($arrayHttpRequest);
 			$stopwatch->Stop();
 				
-			if ($strResponse == false)
+			if ($strResponse === false)
 			{
 				$message = new CMessageElement($this->GetWebsite(),"error");
 				$this->SetOutputItem(
@@ -271,7 +287,7 @@
 				StringUpperCase($strMethod)
 				);
 				
-			if ($strMethod == "post")
+			if ($bHasBody)
 			{
 				$arrayTable[] = array("?TID_HTTPREQUEST_LABEL_PARAMS?",
 					HtmlConvertLineBreaks(

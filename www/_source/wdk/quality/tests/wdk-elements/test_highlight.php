@@ -18,7 +18,7 @@
 		function TestCase_ElementHighlight($strContent,$strExpectedOutput)
 		{
 			$this->TestCase_CheckURL(
-				$strTestWebsiteURL = "http://".GetRootURL()."quality/testwebsite/?content=test-element-".$strContent,
+				$strTestWebsiteURL = "https://".GetRootURL()."quality/testwebsite/?content=test-element-".$strContent,
 				array($strExpectedOutput));			
 		}
 		

@@ -15,13 +15,14 @@
 			"NAME" => php_uname("s"),
 			"VERSION" => php_uname("r"));
 
-		$arrayResult = array();
-		$bResult = ShellExecute(
-			"cat",
-			array("/etc/os-release"),
-			array(),
-			"",
-			$arrayResult);
+		$arrayResult = ShellExecute(
+			array
+			(
+				"command" => "cat",
+				"params" => array("/etc/os-release")
+			)
+		);
+		$bResult = ($arrayResult !== false);
 		if ($bResult == false || ArrayGetValue($arrayResult,"return") != 0)
 		{
 			return $arrayOperatingSystem;
@@ -79,13 +80,13 @@
 	function GetSystemAverageLoad(&$arrayAverageLoad)
 	{
 		$arrayAverageLoad = array();
-		$arrayResult = array();
-		$bResult = ShellExecute(
-			"uptime",
-			array(),
-			array(),
-			"",
-			$arrayResult);
+		$arrayResult = ShellExecute(
+			array
+			(
+				"command" => "uptime"
+			)
+		);
+		$bResult = ($arrayResult !== false);
 		if ($bResult == false)
 		{
 			return false;	
@@ -112,13 +113,13 @@
 	
 	function GetSystemUser()
 	{
-		$arrayResult = array();
-		$bResult = ShellExecute(
-			"whoami",
-			array(),
-			array(),
-			"",
-			$arrayResult);
+		$arrayResult = ShellExecute(
+			array
+			(
+				"command" => "whoami"
+			)
+		);
+		$bResult = ($arrayResult !== false);
 		if ($bResult == false)
 		{
 			return "";	
@@ -131,13 +132,14 @@
 
 	function GetPleskVersion()
 	{
-		$arrayResult = array();
-		$bResult = ShellExecute(
-			"plesk",
-			array("version"),
-			array(),
-			"",
-			$arrayResult);
+		$arrayResult = ShellExecute(
+			array
+			(
+				"command" => "plesk",
+				"params" => array("version")
+			)
+		);
+		$bResult = ($arrayResult !== false);
 		if ($bResult == false || ArrayGetValue($arrayResult,"return") != 0)
 		{
 			return "";
@@ -165,13 +167,14 @@
 
 	function GetMailQueueSize()
 	{
-		$arrayResult = array();
-		$bResult = ShellExecute( 
-			"sudo",
-			array("-u root", "/var/qmail/bin/qmail-qstat"),
-			array(),
-			"",
-			$arrayResult);
+		$arrayResult = ShellExecute(
+			array
+			(
+				"command" => "sudo",
+				"params" => array("-u root", "/var/qmail/bin/qmail-qstat")
+			)
+		);
+		$bResult = ($arrayResult !== false);
 		
 		if ($bResult == false)
 		{
@@ -195,13 +198,13 @@
 	
 	function GetCoreDumpFiles()
 	{
-		$arrayResult = array();
-		ShellExecute(
-			"sudo",
-			array("/bin/ls","-1","/core.*"),
-			array(),
-			"",
-			$arrayResult);
+		$arrayResult = ShellExecute(
+			array
+			(
+				"command" => "sudo",
+				"params" => array("/bin/ls","-1","/core.*")
+			)
+		);
 			
 			
 		$nReturn = ArrayGetValue($arrayResult,"return");  

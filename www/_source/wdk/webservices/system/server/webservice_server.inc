@@ -2,6 +2,7 @@
 
 	require_once(GetWDKDir().'wdk_webservice.inc');
 	require_once(GetWDKDir().'wdk_system.inc');
+	require_once(GetWDKDir().'wdk_shell.inc');
 	require_once(GetWDKDir().'wdk_openssl.inc');
 	require_once(GetWDKDir().'wdk_php.inc');
 	require_once(GetWDKDir().'wdk_apache.inc');
@@ -42,6 +43,7 @@
 			$commandDef->AddCommandDefinition('info',array());
 			$commandDef->AddCommandDefinition('status',array());
 			$commandDef->AddCommandDefinition('performance',array());
+			$commandDef->AddCommandDefinition('resetlogs',array());
 			//$commandDef->AddCommandDefinition('protect',array());  
 			parent::OnInitCommandDefinition($commandDef);
 		}
@@ -68,6 +70,10 @@
 				$this->CommandStatus();
 				return;
 				
+			case 'resetlogs':
+				$this->CommandResetLogs();
+				return;
+
 			case 'performance':
 				$this->CommandPerformance();
 				return;				
@@ -164,13 +170,13 @@
 				
 			$strURL = 'https://'.GetSystemHostname().':8443/login_up.php';
 			$strResponse = HttpRequest(
-				$strURL,
-				array(),
-				'get',
-				10,
-				array(),
-				array(),
-				true);
+				array
+				(
+					"url" => $strURL,
+					"timeout" => 10,
+					"headersinoutput" => true,
+					"verifytls" => true
+				));
 			$arrayResponse = ParseHttpResponse($strResponse);
 			$bPleskActive = false;
 			if (ArrayGetValue($arrayResponse,'statuscode') == '200')
@@ -260,6 +266,31 @@
 		}
 
 
+		function CommandResetLogs()
+		{
+			$this->Trace('Resetting server logs...');
+			$arrayResult = array();
+			$bResult = SudoShellExecute(
+				'/usr/local/bin/wdk-shell/resetlogs.sh',
+				array('2>&1'),
+				array(),
+				'',
+				$arrayResult);
+			$this->Trace($arrayResult);
+			if ($bResult == false)
+			{
+				$this->SetError('RESETLOGS_FAILED');
+				return;
+			}
+			if (ArrayGetValue($arrayResult,'return') !== 0)
+			{
+				$this->SetError('RESETLOGS_FAILED');
+				return;
+			}
+			$this->SetResultValue('1','RESETLOGS_SUCCESS');
+		}
+
+
 		function CommandPerformance()
 		{
 			$this->Trace('Check Counting Speed');
@@ -281,13 +312,14 @@
 
 			// root is required to do that
 							
-			$arrayResult = array();
-			$bResult = ShellExecute(
-				'init',
-				array('6'),
-				array(),
-				'',
-				$arrayResult);
+			$arrayResult = ShellExecute(
+				array
+				(
+					"command" => 'init',
+					"params" => array('6')
+				)
+			);
+			$bResult = ($arrayResult !== false);
 				
 			$this->Trace('bResult: $bResult');
 			$this->Trace($arrayResult);

@@ -15,6 +15,17 @@
 			return $this->m_arrayData;	
 		}
 		
+		function SetControlClipboard($strID,$bClipboard = true)
+		{
+			foreach ($this->m_arrayData["controls"] as &$control)
+			{
+				if (ArrayGetValue($control,"id") == $strID)
+				{
+					$control["clipboard"] = GetBoolValue($bClipboard);
+				}
+			}
+		}
+
 		function SetURL($strURL,$arrayParams)
 		{
 			$this->m_arrayData["url"] = $strURL;
@@ -275,6 +286,7 @@
 	class CFormElementHelper extends CElement
 	{
 		private $m_strFormInstanceToken;
+		private $m_clipboard = null;
 		function __construct(
 			CWebSite $website,
 			$strElementID,
@@ -450,6 +462,13 @@
 			$strID = $this->GetControlID($control);
 			$strName = ArrayGetValue($control,"name");
 			$strValue = $this->GetValueForControl($control,$arrayValues);
+			if (GetBoolValue(ArrayGetValue($control,"clipboard")))
+			{
+				$strValue = HtmlEncode($strValue);
+				$strValue = ReplaceString($strValue,'{','&#123;');
+				$strValue = ReplaceString($strValue,'}','&#125;');
+				$strValue = ReplaceString($strValue,'?','&#63;');
+			}
 			
 			$nSize = intval(ArrayGetValue($control,"width"));
 			$nMaxLength = intval(ArrayGetValue($control,"maxlength"));
@@ -473,6 +492,13 @@
 			$strID = $this->GetControlID($control);
 			$strName = ArrayGetValue($control,"name");
 			$strValue = $this->GetValueForControl($control,$arrayValues);
+			if (GetBoolValue(ArrayGetValue($control,"clipboard")))
+			{
+				$strValue = HtmlEncode($strValue);
+				$strValue = ReplaceString($strValue,'{','&#123;');
+				$strValue = ReplaceString($strValue,'}','&#125;');
+				$strValue = ReplaceString($strValue,'?','&#63;');
+			}
 			
 			$nSize = intval(ArrayGetValue($control,"width"));
 			$nMaxLength = intval(ArrayGetValue($control,"maxlength"));
@@ -496,6 +522,13 @@
 			$strID = $this->GetControlID($control);
 			$strName = ArrayGetValue($control,"name");
 			$strValue = $this->GetValueForControl($control,$arrayValues);
+			if (GetBoolValue(ArrayGetValue($control,"clipboard")))
+			{
+				$strValue = HtmlEncode($strValue);
+				$strValue = ReplaceString($strValue,'{','&#123;');
+				$strValue = ReplaceString($strValue,'}','&#125;');
+				$strValue = ReplaceString($strValue,'?','&#63;');
+			}
 			$strReadOnlyHTML = (ArrayGetValue($control,"readonly"))?(" readonly=\"readonly\""):("");
 			$strClassHTML = $this->GetClassHTML_Control($control);
 			
@@ -905,6 +938,22 @@
 				}
 			}
 			
+			if (GetBoolValue(ArrayGetValue($control,"clipboard")))
+			{
+				if (ArrayValueExists(array("text","password","textarea"),$strType))
+				{
+					if ($this->m_clipboard == null)
+					{
+						$this->IncludeElement('clipboard');
+						$this->m_clipboard = new CClipboardElement($this->GetWebsite(),'default');
+					}
+
+					$strClipboardHTML = $this->m_clipboard->RenderClipboardElementId(
+						ArrayGetValue($control,"label"),$this->GetControlID($control));
+					$strControlHTML = '<div class="wdk-clipboard-control">'.$strControlHTML.$strClipboardHTML.'</div>';
+				}
+			}
+
 			//	$strLabelHTML and $strControlHTML are passed by reference to return the result.
 		}
 		

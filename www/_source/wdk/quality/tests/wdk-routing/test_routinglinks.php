@@ -20,7 +20,7 @@
 		{
 			parent::OnTest();
 
-			$strURL_Root = "http://".GetRootURL()."quality/testwebsite/";
+			$strURL_Root = "https://".GetRootURL()."quality/testwebsite/";
 
 			$strURL = $strURL_Root."test-routing-html/";
 			$this->TestCase_CheckURL(

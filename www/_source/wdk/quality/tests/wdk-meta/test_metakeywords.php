@@ -32,7 +32,7 @@
 
 			$arrayExpected = array("defaultkeyword1","defaultkeyword2","specifickeyword1","specifickeyword2");
 
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-meta1";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-meta1";
 			$this->TestCase_MetaKeywords(
 				$strURL,
 				$arrayExpected);

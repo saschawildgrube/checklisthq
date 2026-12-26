@@ -34,3 +34,5 @@ TID_DOMAINCHECK_WARNING_NOTHINGTOEXPORT
 No domain checks have been performed yet. There is nothing to export.
 TID_DOMAINCHECK_ERROR_SESSIONSUPPORT
 The domain check can only be used if session support is activated.
+TID_DOMAINCHECK_ERROR_NODOMAINSCHECKED
+No domains could be checked. Please check the domain names and top level domains and try again.

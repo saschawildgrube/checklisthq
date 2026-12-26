@@ -11,7 +11,7 @@
 	require_once ($strServiceSourceDir.'webservice_scheduler.inc');
 
 	$arrayConfig = array();
-	$arrayConfig['accesscodes'] = false;
+	$arrayConfig['access'] = "public";
 	$arrayConfig['protocols'] = array('http','https');
 	$arrayConfig['admin_email'] = GetAdminEmail();
 	$arrayConfig['webservices'] = GetWebservicesDirectory();

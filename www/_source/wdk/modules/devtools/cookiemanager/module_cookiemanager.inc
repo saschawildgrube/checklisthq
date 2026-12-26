@@ -86,7 +86,7 @@
 				$arrayParams = array();
 				$arrayParams[$this->GetModuleVarNameState()] = "refresh";
 				$strLink = $this->GetWebsite()->MakeURL($arrayParams);
-				$toolbarDef->AddTool($strLink, "reload", "?TID_COOKIEMANAGER_TOOL_REFRESH?");
+				$toolbarDef->AddTool($strLink, "sync", "?TID_COOKIEMANAGER_TOOL_REFRESH?");
 			}
 
 

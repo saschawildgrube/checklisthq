@@ -116,3 +116,7 @@ TID_TITLE_ELEMENT_YOUTUBE
 YouTube
 TID_TITLE_ELEMENT_JSONEDITOR
 Json Editor
+TID_TITLE_ELEMENT_CLIPBOARD
+Clipboard
+TID_TEXT_ELEMENT_CLIPBOARD
+Copy a field's current value or a supplied text value to the clipboard.

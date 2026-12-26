@@ -82,5 +82,16 @@
 .wdk-jsoneditor .jsoneditor-add:hover, .wdk-jsoneditor .jsoneditor-add:focus { color: #a6e3a1; }
 .wdk-jsoneditor .jsoneditor-delete:hover, .wdk-jsoneditor .jsoneditor-delete:focus { color: #ff9c9c; }
 .wdk-jsoneditor .jsoneditor-add:disabled, .wdk-jsoneditor .jsoneditor-delete:disabled { opacity: .5; cursor: default; }
-.wdk-jsoneditor .jsoneditor-error { color: #ff9c9c; margin: .5rem 0; overflow-wrap: anywhere; }
+.wdk-jsoneditor .jsoneditor-error { color: #ff0000; background: #000000; padding: .5rem .75rem; margin: .5rem 0; overflow-wrap: anywhere; }
+.wdk-jsoneditor .jsoneditor-notice { color: #e6d39c; background: #383d45; border: 1px solid #59616b; padding: .5rem .75rem; margin: .5rem 0; }
+.wdk-jsoneditor .jsoneditor-processing { position: fixed; inset: 0; z-index: 10001; display: flex; align-items: center; justify-content: center; background: #0008; }
+.wdk-jsoneditor .jsoneditor-processing-card { display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); padding: 20px; background: #16191d; color: #fff; border: 1px solid #687b55; border-radius: 6px; box-shadow: 0 8px 32px #0008; }
+.wdk-jsoneditor .jsoneditor-processing-card button { padding: 6px 12px; background: #536640; color: #fff; border: 1px solid #839774; border-radius: 3px; cursor: pointer; }
+.wdk-jsoneditor .jsoneditor-spinner { flex: 0 0 24px; width: 24px; height: 24px; border: 3px solid #ffffff40; border-top-color: #a8c979; border-radius: 50%; animation: jsoneditor-spin .8s linear infinite; }
+@keyframes jsoneditor-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .wdk-jsoneditor .jsoneditor-spinner { animation: none; } }
+.wdk-jsoneditor .jsoneditor-plain .jsoneditor-highlight, .wdk-jsoneditor .jsoneditor-plain .jsoneditor-line-numbers { display: none; }
+.wdk-jsoneditor .jsoneditor-plain .jsoneditor-pane-header, .wdk-jsoneditor .jsoneditor-plain .jsoneditor-pane[aria-label="JSON tree"], .wdk-jsoneditor .jsoneditor-plain .jsoneditor-status > span:not(:first-child) { display: none; }
+.wdk-jsoneditor .jsoneditor-plain .jsoneditor-raw { left: 0; width: 100%; color: #f1f3f5; -webkit-text-fill-color: #f1f3f5; }
+@media (forced-colors: active) { .wdk-jsoneditor .jsoneditor-plain .jsoneditor-raw { color: CanvasText; -webkit-text-fill-color: CanvasText; } }
 @media (max-width: 700px) { .wdk-jsoneditor .jsoneditor-status > span:last-child { display: none; } .wdk-jsoneditor .jsoneditor-leaf-spacer { flex-basis: 12px !important; } }

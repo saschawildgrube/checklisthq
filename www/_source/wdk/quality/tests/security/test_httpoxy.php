@@ -58,7 +58,7 @@
 			$this->Trace("Checking web server behaviour:");
 		
 			$this->TestCase_CheckURL(
-				"http://".GetRootURL()."quality/testwebsite/?content=test-httpoxy",
+				"https://".GetRootURL()."quality/testwebsite/?content=test-httpoxy",
 				array(),
 				array(
 					'$_SERVER[&quot;HTTP_PROXY&quot;]: 1.1.1.1',

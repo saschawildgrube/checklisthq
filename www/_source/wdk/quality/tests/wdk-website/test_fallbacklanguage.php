@@ -29,13 +29,13 @@
 			
 
 			$this->TestCase_CheckURL(
-				"http://".GetRootURL()."quality/testwebsite/?language=de&fallbacklanguage=en",
+				"https://".GetRootURL()."quality/testwebsite/?language=de&fallbacklanguage=en",
 				array(
 					"defaultdescription")
 				);
 
 			$this->TestCase_CheckURL(
-				"http://".GetRootURL()."quality/testwebsite/?language=de",
+				"https://".GetRootURL()."quality/testwebsite/?language=de",
 				array(),
 				array(
 					"defaultdescription")

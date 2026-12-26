@@ -18,7 +18,7 @@
 		{
 			parent::OnTest();
 
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-element-tabnavigation";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-element-tabnavigation";
 
 			$this->TestCase_CheckURL(
 				$strURL,

@@ -1488,7 +1488,7 @@
 						$arrayParams = array();
 						$arrayParams[$this->GetModuleVarNameState()] = $strEntity."_list";
 						$strLink = $this->GetWebsite()->MakeURL($arrayParams);
-						$this->AddTool($strLink, "refresh", "?".$this->MakeEntityTID($strEntity,"TOOL","REFRESH")."?");
+						$this->AddTool($strLink, "sync", "?".$this->MakeEntityTID($strEntity,"TOOL","REFRESH")."?");
 					}
 				}
 
@@ -1575,7 +1575,7 @@
 								$arrayParams[$this->GetModuleVarNameState()] = $strEntity."_view";
 								$arrayParams[$this->GetItemIndexPropertyModuleVarName($strEntity)] = $strEntityIndex;
 								$strLink = $this->GetWebsite()->MakeURL($arrayParams);
-								$this->AddTool($strLink, "refresh", "?".$this->MakeEntityTID($strEntity,"TOOL","REFRESH")."?");
+								$this->AddTool($strLink, "sync", "?".$this->MakeEntityTID($strEntity,"TOOL","REFRESH")."?");
 							}
 						}						
 					}						
@@ -1968,6 +1968,8 @@
 						$strSortOptionParam,
 						$bShareColumn,
 						$strTab);
+					$itemmanagerdata->SetColumnClipboard($strAttribute,
+						GetBoolValue(ArrayGetValue($arrayAttribute,"clipboard")),$strTableHeader);
 				}
 			}
 			
@@ -3249,10 +3251,7 @@
 				
 				$this->ResetItemModuleVars($strEntity);
 			}
-			
-			// TODO: SORTORDER implementation
-			// identify the right block to display 
-						
+					
 			return $this->StateList($strEntity);
 		}
 
@@ -4014,6 +4013,11 @@
 					}
 				
 				}
+			}
+			foreach ($arrayAttributes as $strAttribute => $arrayAttribute)
+			{
+				$formDef->SetControlClipboard(StringUpperCase($strAttribute),
+					GetBoolValue(ArrayGetValue($arrayAttribute,"clipboard")));
 			}
 			return $arrayErrors;
 		}

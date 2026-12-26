@@ -216,7 +216,7 @@
 				return false;	
 			}
 			$arrayFiles = ReadDirectory($this->GetCacheDirectory());
-			if ($arrayFiles == false)
+			if ($arrayFiles === false)
 			{
 				return false;	
 			}
@@ -256,7 +256,10 @@
 			{
 				return false;	
 			}
-			$this->DeleteCacheObject($strID);
+			if ($this->DeleteCacheObject($strID) == false)
+			{
+				return false;
+			}
 			$strFileName = $this->MakeCacheObjectFileName($strID,$nSecondsTTL);
 			$strFilePath = $this->GetCacheDirectory().$strFileName;
 			$vSerializedCacheObject = ObjectSerialize($vCacheObject);
@@ -274,10 +277,11 @@
 				return false;	
 			}
 			$arrayFiles = ReadDirectory($this->GetCacheDirectory());
-			if ($arrayFiles == false)
+			if ($arrayFiles === false)
 			{
 				return false;	
 			}
+			$bResult = true;
 			foreach ($arrayFiles as $strFileName)
 			{
 				$arrayFileInfo = $this->ParseCacheObjectFileName($strFileName);
@@ -288,21 +292,25 @@
 						if ($strID == ArrayGetValue($arrayFileInfo,'id'))
 						{
 							$strFilePath = $this->GetCacheDirectory() . $strFileName;
-							DeleteFile($strFilePath); 
+							if (DeleteFile($strFilePath) == false)
+							{
+								$bResult = false;
+							}
 						}
 					}
 				}
 			}
-			return true;			
+			return $bResult;
 		}
 		
 		function ClearCache()
 		{
 			$arrayFiles = ReadDirectory($this->GetCacheDirectory());
-			if ($arrayFiles == false)
+			if ($arrayFiles === false)
 			{
 				return false;	
 			}
+			$bResult = true;
 			foreach ($arrayFiles as $strFileName)
 			{
 				$arrayFileInfo = $this->ParseCacheObjectFileName($strFileName);
@@ -315,20 +323,25 @@
 						if (GetTimeNow() >= $timeExpiry)
 						{
 							$strFilePath = $this->GetCacheDirectory() . $strFileName;
-							DeleteFile($strFilePath); 
+							if (DeleteFile($strFilePath) == false)
+							{
+								$bResult = false;
+							}
 						}
 					}
 				}
 			}
+			return $bResult;
 		}
 
 		function FlushCache()
 		{
 			$arrayFiles = ReadDirectory($this->GetCacheDirectory());
-			if ($arrayFiles == false)
+			if ($arrayFiles === false)
 			{
 				return false;	
 			}
+			$bResult = true;
 			foreach ($arrayFiles as $strFileName)
 			{
 				$arrayFileInfo = $this->ParseCacheObjectFileName($strFileName);
@@ -337,17 +350,21 @@
 					if ($this->GetScopeID() == ArrayGetValue($arrayFileInfo,'scope'))
 					{
 						$strFilePath = $this->GetCacheDirectory() . $strFileName;
-						DeleteFile($strFilePath); 
+						if (DeleteFile($strFilePath) == false)
+						{
+							$bResult = false;
+						}
 					}
 				}
 			}
+			return $bResult;
 		}
 		
 		function GetAllCacheObjectInfos()
 		{
 			$arrayCacheObjectInfos = array();	
 			$arrayFiles = ReadDirectory($this->GetCacheDirectory());
-			if ($arrayFiles == false)
+			if ($arrayFiles === false)
 			{
 				return false;	
 			}

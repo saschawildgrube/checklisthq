@@ -1,6 +1,7 @@
 <?php
 
 	require_once(GetWDKDir()."wdk_csv.inc");
+	require_once(GetWDKDir()."wdk_json.inc");
 
 	define("DOMAIN_STATUS_UNKNOWN",		0);
 	define("DOMAIN_STATUS_FREE",			1);
@@ -39,13 +40,13 @@
 	{
 		require_once(GetWDKDir().'wdk_shell.inc');
 		$strIP = '';
-		$arrayResult = array();
-		$bResult = ShellExecute(
-			'nslookup -timeout=3 -retry=1 '.$strHostname,
-			array(),
-			array(),
-			'',
-			$arrayResult);
+		$arrayResult = ShellExecute(
+			array
+			(
+				"command" => 'nslookup -timeout=3 -retry=1 '.$strHostname
+			)
+		);
+		$bResult = ($arrayResult !== false);
 		if ($bResult == false)
 		{
 			return false;	
@@ -132,13 +133,13 @@
 			return false;	
 		}
 		require_once(GetWDKDir().'wdk_shell.inc');
-		$arrayResult = array();
-		$bResult = ShellExecute(
-			'host -W 2 '.$strIP,
-			array(),
-			array(),
-			'',
-			$arrayResult);
+		$arrayResult = ShellExecute(
+			array
+			(
+				"command" => 'host -W 2 '.$strIP
+			)
+		);
+		$bResult = ($arrayResult !== false);
 		if ($bResult == false)
 		{
 			return false;	
@@ -280,28 +281,79 @@
 			}
 			
 			$strResponse = HttpRequest(
-				'http://'.$strDomainName,
-				array(),
-				"get",
-				5,
-				array(),
-				array(),
-				true);
+				array
+				(
+					"url" => 'http://'.$strDomainName,
+					"timeout" => 5,
+					"headersinoutput" => true,
+					"verifytls" => true
+				));
 
-			if ($strResponse == false)
+			if ($strResponse === false)
 			{
 				$strResponse = HttpRequest(
-					'https://'.$strDomainName,
-					array(),
-					"get",
-					5,
-					array(),
-					array(),
-					true);
+					array
+					(
+						"url" => 'https://'.$strDomainName,
+						"timeout" => 5,
+						"headersinoutput" => true,
+						"verifytls" => true
+					));
 			}
 			
-			if ($strResponse != false)
+			if ($strResponse !== false)
 			{
+				// GoDaddy parking pages use JavaScript to redirect to their sale landing page.
+				$strNextNeedle = "";
+				$nPos = FindStringMultipleIgnoreCase(
+					$strResponse,
+					array(
+						'window.location.href="/lander"',
+						"window.location.href='/lander'"),
+					$strNextNeedle);
+				if ($nPos != -1)
+				{
+					$strLanderResponse = HttpRequest(
+						array
+						(
+							"url" => 'https://'.$strDomainName.'/lander',
+							"timeout" => 5,
+							"headersinoutput" => true,
+							"verifytls" => true
+						));
+					if ($strLanderResponse !== false)
+					{
+						$strResponse .= "\n".$strLanderResponse;
+					}
+				}
+
+				// The JavaScript parking app loads sale banners from its public configuration.
+				if (FindString($strResponse,"https://img1.wsimg.com/parking-lander/") != -1)
+				{
+					$strConfig = HttpRequest(
+						array
+						(
+							"url" => 'https://web-api.aws.parking.godaddy.com/v1/domains/domain',
+							"params" => array("domain" => $strDomainName, "portfolioId" => ""),
+							"timeout" => 5,
+							"verifytls" => true
+						));
+					if ($strConfig !== false)
+					{
+						$arrayConfig = JsonDecode($strConfig);
+						$strConfigDomain = ArrayGetValue($arrayConfig,"domain","rootDomain");
+						$bShowBanner = ArrayGetValue($arrayConfig,"lander","banner","show");
+						$strBannerType = ArrayGetValue($arrayConfig,"lander","banner","type");
+						if (StringLowerCase($strConfigDomain) == StringLowerCase($strDomainName) && $bShowBanner === true)
+						{
+							if ($strBannerType == "AFTERNIC" || $strBannerType == "FOR_SALE")
+							{
+								return DOMAIN_STATUS_FORSALE;
+							}
+						}
+					}
+				}
+
 				$strNextNeedle = "";
 				$nPos = FindStringMultipleIgnoreCase(
 					$strResponse,
@@ -309,6 +361,7 @@
 						"sedo.com",
 						"go daddy",
 						"godaddy",
+						"https://forsale.spaceship-cdn.com/",
 						"Location: http://www.buydomains.com",
 						'Location: http://www.hugedomains.com',
 						'location.reload(true);',

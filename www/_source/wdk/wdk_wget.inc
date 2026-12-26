@@ -7,13 +7,14 @@
 		$arrayVersion = array();
 		$arrayVersion["NAME"] = "wget";
 		
-		$arrayResult = array();
-		$bResult = ShellExecute(
-			"wget",
-			array("-h"),
-			array(),
-			"",
-			$arrayResult); 
+		$arrayResult = ShellExecute(
+			array
+			(
+				"command" => "wget",
+				"params" => array("-h")
+			)
+		);
+		$bResult = ($arrayResult !== false);
 
 		if ($bResult == true)
 		{
@@ -38,13 +39,14 @@
 		
 		
 
-		$arrayResult = array();
-		$bResult = ShellExecute(
-			"apt-cache",
-			array("show wget"),
-			array(),
-			"",
-			$arrayResult); 
+		$arrayResult = ShellExecute(
+			array
+			(
+				"command" => "apt-cache",
+				"params" => array("show wget")
+			)
+		);
+		$bResult = ($arrayResult !== false);
 
 		if ($bResult == true)
 		{

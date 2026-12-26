@@ -18,7 +18,7 @@
 		function TestCase_GenericOutputItem($strContent,$strExpectedOutput)
 		{
 			$this->TestCase_CheckURL(
-				$strTestWebsiteURL = 'http://'.GetRootURL().'quality/testwebsite/?content=test-genericoutputitem-'.$strContent,
+				$strTestWebsiteURL = 'https://'.GetRootURL().'quality/testwebsite/?content=test-genericoutputitem-'.$strContent,
 				array($strExpectedOutput));			
 		}
 		

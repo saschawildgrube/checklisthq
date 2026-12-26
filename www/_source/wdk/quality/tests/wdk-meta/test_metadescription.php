@@ -31,13 +31,13 @@
 			$this->SetResult(true);
 
 			$strExpected = "defaultdescription";
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-meta1";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-meta1";
 			$this->TestCase_MetaDescription(
 				$strURL,
 				$strExpected);
 
 			$strExpected = "specificdescription";
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-meta2";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-meta2";
 			$this->TestCase_MetaDescription(
 				$strURL,
 				$strExpected);

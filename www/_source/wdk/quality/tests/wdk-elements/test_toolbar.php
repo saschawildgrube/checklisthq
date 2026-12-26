@@ -19,7 +19,7 @@
 		{
 			parent::OnTest();
 
-			$strURL_Root = "http://".GetRootURL()."quality/testwebsite/";
+			$strURL_Root = "https://".GetRootURL()."quality/testwebsite/";
 			$strURL = $strURL_Root."?content=test-element-toolbar";
 			$strURL_Image = $strURL_Root."?layout=default&amp;command=image&amp;";
 

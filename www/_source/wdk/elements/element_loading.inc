@@ -13,7 +13,7 @@
 				false,
 				true);
 				
-			$this->GetWebsite()->ActivateFontAwesome4();
+			$this->GetWebsite()->ActivateFontAwesome5();
 		}
 		
 		function RenderLoading($strText = '')

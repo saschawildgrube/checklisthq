@@ -7,13 +7,14 @@
 		$arrayVersion = array();
 		$arrayVersion["NAME"] = "glibc";
 		
-		$arrayResult = array();
-		$bResult = ShellExecute(
-			"ldd",
-			array("--version"),
-			array(),
-			"",
-			$arrayResult); 
+		$arrayResult = ShellExecute(
+			array
+			(
+				"command" => "ldd",
+				"params" => array("--version")
+			)
+		);
+		$bResult = ($arrayResult !== false);
 
 		if ($bResult == true)
 		{
@@ -46,13 +47,14 @@
 		
 		/*
 
-		$arrayResult = array();
-		$bResult = ShellExecute(
-			"apt-cache",
-			array("show wget"),
-			array(),
-			"",
-			$arrayResult); 
+		$arrayResult = ShellExecute(
+			array
+			(
+				"command" => "apt-cache",
+				"params" => array("show wget")
+			)
+		);
+		$bResult = ($arrayResult !== false);
 
 		if ($bResult == true)
 		{

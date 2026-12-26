@@ -184,3 +184,9 @@ TID_LABEL_MINUTES
 Minutes
 TID_LABEL_SECONDS
 Seconds
+TID_CLIPBOARD_COPY
+Copy
+TID_CLIPBOARD_COPIED
+Copied
+TID_CLIPBOARD_FAILED
+Copy failed. Please copy the value manually.

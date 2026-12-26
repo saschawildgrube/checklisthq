@@ -103,7 +103,15 @@
 			}
 			else if ($strTransportMode == 'http')
 			{
-				$strServiceOutput = HttpRequest($strURL,$arrayParams,"post",$nTimeOut);
+				$strServiceOutput = HttpRequest(
+					array
+					(
+						"url" => $strURL,
+						"body" => $arrayParams,
+						"mode" => "post",
+						"timeout" => (int)$nTimeOut,
+						"verifytls" => true
+					));
 			}
 			else
 			{
@@ -113,7 +121,7 @@
 			}
 			$this->m_stopwatchRequest->Stop();
 
-			if ($strServiceOutput == false)
+			if ($strServiceOutput === false)
 			{
 				$this->m_strError = "REQUEST_FAILED";
 				return false;

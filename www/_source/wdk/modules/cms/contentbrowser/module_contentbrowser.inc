@@ -20,11 +20,13 @@
 				"cms/contentbrowser",
 				$strInstanceID,
 				$arrayConfig);
-		}
+		}	
 		
 		function OnInit()
 		{
 			$this->IncludeElement("tagcloud");
+			$this->IncludeElement('teaser');
+
 			
 			$strDataID = $this->GetModuleConfig("dataid");
 			if ($strDataID == "")
@@ -276,11 +278,11 @@
 			foreach ($arrayContentItems as $arrayContentItemIterator)
 			{
 				$this->Trace($arrayContentItemIterator);
-				$strTitle = $arrayContentItemIterator["TITLE"];
-				$strTeaser = chop($arrayContentItemIterator["TEASER"]);
+				$strTitle = strval(ArrayGetValue($arrayContentItemIterator,"TITLE"));
+				$strTeaser = chop(strval(ArrayGetValue($arrayContentItemIterator,"TEASER")));
 				if ($strTeaser == "")
 				{
-					$strTeaser = $arrayContentItemIterator["DETAILS"];
+					$strTeaser = strval(ArrayGetValue($arrayContentItemIterator,"DETAILS"));
 					$strTeaser = StringCutOff($strTeaser, 200);
 				}
 				
@@ -336,8 +338,8 @@
 				);
 			
 				
-			$strTitle = $arrayContentItem["TITLE"];
-			$strDetails = $arrayContentItem["DETAILS"];
+			$strTitle = strval(ArrayGetValue($arrayContentItem,"TITLE"));
+			$strDetails = strval(ArrayGetValue($arrayContentItem,"DETAILS"));
 			
 			$text = new CTextElement($this->GetWebsite(),"default");
 			$this->SetOutputItem(
@@ -351,7 +353,7 @@
 			$arrayLinks = array();
 
 
-			$strContent = $arrayContentItem["CONTENT"];
+			$strContent = strval(ArrayGetValue($arrayContentItem,"CONTENT"));
 			if ($strContent != "")
 			{
 				$linkcontent = new CLinkElement($this->GetWebsite(),"default");
@@ -362,10 +364,10 @@
 			
 			
 			
-			$strPDFFile = $arrayContentItem["PDF_FILE"];
+			$strPDFFile = strval(ArrayGetValue($arrayContentItem,"PDF_FILE"));
 			if ($strPDFFile != "")
 			{
-				$strPDFName = $arrayContentItem["PDF_NAME"];
+				$strPDFName = strval(ArrayGetValue($arrayContentItem,"PDF_NAME"));
 				if ($strPDFName == "")
 				{
 					$strPDFName = $strPDFFile;
@@ -380,10 +382,10 @@
 			
 			
 
-			$strLinkURL = $arrayContentItem["LINK_URL"];
+			$strLinkURL = strval(ArrayGetValue($arrayContentItem,"LINK_URL"));
 			if ($strLinkURL != "")
 			{
-				$strLinkName = $arrayContentItem["LINK_NAME"];
+				$strLinkName = strval(ArrayGetValue($arrayContentItem,"LINK_NAME"));
 				if ($strLinkName == "")
 				{
 					$strLinkName = $strLinkURL;

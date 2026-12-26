@@ -9,7 +9,7 @@
 			parent::__construct($website, 'jsoneditor', $strStyleID, false, false);
 			$this->AddJavaScript('react-jsoneditor');
 			$this->AddStyleSheet('jsoneditor');
-			$this->GetWebsite()->ActivateFontAwesome4();
+			$this->GetWebsite()->ActivateFontAwesome5();
 		}
 
 		function RenderJsonEditor()

@@ -223,7 +223,7 @@
 					$strDomainName = $strDomain.".".$strTLD;
 					
 					$nStatus = ArrayGetValue($arrayResults,$strDomain,$strTLD,"status");
-					if ($nStatus == DOMAIN_STATUS_UNKNOWN)
+					if ($nStatus === "" || $nStatus == DOMAIN_STATUS_UNKNOWN)
 					{
 						$nStatus = GetDomainStatus($strDomainName,true);
 						$arrayResults[$strDomain][$strTLD]["status"] = $nStatus;
@@ -265,6 +265,11 @@
 				return $this->StateStart();
 			}
 			$this->CheckDomains();
+			if (ArrayCount($this->GetResults()) == 0)
+			{
+				$this->m_arrayErrors["DOMAINS"] = "?TID_DOMAINCHECK_ERROR_NODOMAINSCHECKED?";
+				return $this->StateStart();
+			}
 			
 			if ($this->m_bCheckAgain == true)
 			{
@@ -408,6 +413,13 @@
 							$strStatusHTML = $linkDomain->RenderLink(
 								"http://www.".$strDomain.".".$strTLD,
 								$formatForSale->RenderFormat(ArrayGetValue($arrayDomainStatus,$nStatus)),
+								true);
+						}
+						else if ($nStatus == DOMAIN_STATUS_UNDEFINED)
+						{
+							$strStatusHTML = $linkDomain->RenderLink(
+								"http://www.".$strDomain.".".$strTLD,
+								ArrayGetValue($arrayDomainStatus,$nStatus),
 								true);
 						}
 						else if ($nStatus == DOMAIN_STATUS_INVALID)

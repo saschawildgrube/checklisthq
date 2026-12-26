@@ -40,39 +40,39 @@
 <tr>
 <td>FIRST_ACTIVE</td>
 <td>ACTIVE:All</td><td>ACTIVE_TO_INACTIVE</td>
-<td>INACTIVE:<a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_filteroptions_tab=even">Even</a>
+<td>INACTIVE:<a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_filteroptions_tab=even">Even</a>
 </td><td>INACTIVE_TO_INACTIVE</td>
-<td>INACTIVE:<a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_filteroptions_tab=uneven">Uneven</a>
+<td>INACTIVE:<a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_filteroptions_tab=uneven">Uneven</a>
 </td><td>LAST_INACTIVE</td>
 <td>NO_TAB</td>
 </tr></tbody></table>
 <ul class="pagination">
-<li class="active"><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=0">1</a></li>
-<li><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=1">2</a></li>
-<li><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=2">3</a></li>
-<li><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=3">4</a></li>
-<li><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=4">5</a></li>
-<li><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=1"><i class="fa fa-chevron-right fa-fw" aria-hidden="true"></i></a></li>
-<li><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=5"><i class="fa fa-forward fa-fw" aria-hidden="true"></i></a></li>
-<li><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=9"><i class="fa fa-fast-forward fa-fw" aria-hidden="true"></i></a></li>
+<li class="active"><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=0">1</a></li>
+<li><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=1">2</a></li>
+<li><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=2">3</a></li>
+<li><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=3">4</a></li>
+<li><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=4">5</a></li>
+<li><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=1"><i class="fa fa-chevron-right fa-fw" aria-hidden="true"></i></a></li>
+<li><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=5"><i class="fa fa-forward fa-fw" aria-hidden="true"></i></a></li>
+<li><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=9"><i class="fa fa-fast-forward fa-fw" aria-hidden="true"></i></a></li>
 </ul>
 <table><tbody><tr>
 <td>FIRST_ACTIVE</td>
 <td>ACTIVE:Primary</td><td>ACTIVE_TO_INACTIVE</td>
-<td>INACTIVE:<a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_columns_tab=secondary">Secondary</a>
+<td>INACTIVE:<a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_columns_tab=secondary">Secondary</a>
 </td><td>INACTIVE_TO_INACTIVE</td>
-<td>INACTIVE:<a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_columns_tab=tertiary">Tertiary</a>
+<td>INACTIVE:<a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_columns_tab=tertiary">Tertiary</a>
 </td><td>LAST_INACTIVE</td>
 <td>NO_TAB</td>
 </tr></tbody></table>
 <table><tbody>
 <tr>
 <th>
-<span><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_sort_option=col1&amp;itemmanager_sort_order=asc" title="Ascending sorting"><i class="fa fa-chevron-down fa-fw" aria-hidden="true"></i></a>
-<a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_sort_option=col1&amp;itemmanager_sort_order=desc" title="Descending sorting"><i class="fa fa-chevron-up fa-fw" aria-hidden="true"></i></a>
+<span><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_sort_option=col1&amp;itemmanager_sort_order=asc" title="Ascending sorting"><i class="fa fa-chevron-down fa-fw" aria-hidden="true"></i></a>
+<a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_sort_option=col1&amp;itemmanager_sort_order=desc" title="Descending sorting"><i class="fa fa-chevron-up fa-fw" aria-hidden="true"></i></a>
 </span>
-Column 1<br/><span><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_sort_option=col2&amp;itemmanager_sort_order=asc" title="Ascending sorting"><i class="fa fa-chevron-down fa-fw" aria-hidden="true"></i></a>
-<a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_sort_option=col2&amp;itemmanager_sort_order=desc" title="Descending sorting"><i class="fa fa-chevron-up fa-fw" aria-hidden="true"></i></a>
+Column 1<br/><span><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_sort_option=col2&amp;itemmanager_sort_order=asc" title="Ascending sorting"><i class="fa fa-chevron-down fa-fw" aria-hidden="true"></i></a>
+<a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_sort_option=col2&amp;itemmanager_sort_order=desc" title="Descending sorting"><i class="fa fa-chevron-up fa-fw" aria-hidden="true"></i></a>
 </span>
 Column 2</th>
 <th>
@@ -132,18 +132,18 @@ Column 4<br/>Column 5</th>
 </tr>
 </tbody></table>
 <ul class="pagination">
-<li class="active"><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=0">1</a></li>
-<li><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=1">2</a></li>
-<li><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=2">3</a></li>
-<li><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=3">4</a></li>
-<li><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=4">5</a></li>
-<li><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=1"><i class="fa fa-chevron-right fa-fw" aria-hidden="true"></i></a></li>
-<li><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=5"><i class="fa fa-forward fa-fw" aria-hidden="true"></i></a></li>
-<li><a href="http://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=9"><i class="fa fa-fast-forward fa-fw" aria-hidden="true"></i></a></li>
+<li class="active"><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=0">1</a></li>
+<li><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=1">2</a></li>
+<li><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=2">3</a></li>
+<li><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=3">4</a></li>
+<li><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=4">5</a></li>
+<li><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=1"><i class="fa fa-chevron-right fa-fw" aria-hidden="true"></i></a></li>
+<li><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=5"><i class="fa fa-forward fa-fw" aria-hidden="true"></i></a></li>
+<li><a href="https://'.GetRootURL().'quality/testwebsite/en/test-element-itemmanager/?itemmanager_offset=9"><i class="fa fa-fast-forward fa-fw" aria-hidden="true"></i></a></li>
 </ul>
 </div>';
 
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-element-itemmanager";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-element-itemmanager";
 				$this->TestCase_ItemManagerElement(
 				$strURL,
 				$strExpected);

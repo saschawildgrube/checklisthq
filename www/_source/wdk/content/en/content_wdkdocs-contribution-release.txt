@@ -1,6 +1,7 @@
 ={WDK} Release Checklist=
 * Search for "TODO" in the source code, fix all open issues
 * Execute all automated tests
+* Perform Security Audit
 * Test release candidate with selected websites
 * Test website scaffolder: "Basic"
 * Test website scaffolder: "Dynamic"

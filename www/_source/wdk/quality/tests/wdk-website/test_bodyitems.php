@@ -19,15 +19,14 @@
 		{
 			parent::OnTest();
 
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-bodyitems";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-bodyitems";
+			// JavaScript assets may be inserted after the body items.
 			$this->TestCase_CheckURL(
-				$strURL,
+				$strURL, 
 				array('<body>
 	<div>This is not a body item!</div>
 	<div id="a">This is a body item!</div>
-	<div id="b">And another body item!</div>
-</body>'));
-
+	<div id="b">And another body item!</div>'));
 		}
 		
 

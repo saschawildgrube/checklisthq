@@ -6,13 +6,14 @@
 		$arrayVersion = array();
 		$arrayVersion["NAME"] = "MySQL";
 		
-		$arrayResult = array();
-		$bResult = ShellExecute(
-			"mysql",
-			array("--version"),
-			array(),
-			"",
-			$arrayResult);
+		$arrayResult = ShellExecute(
+			array
+			(
+				"command" => "mysql",
+				"params" => array("--version")
+			)
+		);
+		$bResult = ($arrayResult !== false);
 
 		if ($bResult == false)
 		{

@@ -69,11 +69,11 @@ Preformatted&nbsp;Text
 <div id=\"links\"></div>
 <h1>Links</h1>
 <ul>
-<li><a href=\"http://".GetRootURL()."quality/testwebsite/en/index/#\">index</a></li>
-<li><a href=\"http://".GetRootURL()."quality/testwebsite/en/index/#\">Go to index page</a></li>
+<li><a href=\"https://".GetRootURL()."quality/testwebsite/en/index/#\">index</a></li>
+<li><a href=\"https://".GetRootURL()."quality/testwebsite/en/index/#\">Go to index page</a></li>
 <li><a href=\"http://www.example.com\" target=\"_blank\">http://www.example.com</a></li>
 <li><a href=\"http://www.example.com\" target=\"_blank\">Example</a></li>
-<li><a href=\"http://".GetRootURL()."quality/testwebsite/download/test.pdf\" target=\"_blank\">Test PDF</a></li>
+<li><a href=\"https://".GetRootURL()."quality/testwebsite/download/test.pdf\" target=\"_blank\">Test PDF</a></li>
 <li><a href=\"http://www.example.com/(with_bracets)\" target=\"_blank\">Example with Bracets</a></li>
 </ul>
 
@@ -90,7 +90,7 @@ This is some text with html <span style=\"color:red\">formatting</span>.
 <dd>An African tribe</dd>
 </dl>"
 ;
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-element-wiki1";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-element-wiki1";
 			$this->TestCase_WikiElement( 
 				$strURL,
 				$strExpected);
@@ -273,7 +273,7 @@ Data3</td>
 
 
 
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-element-wiki2";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-element-wiki2";
 			$this->TestCase_WikiElement(
 				$strURL,
 				$strExpected);
@@ -284,13 +284,13 @@ Data3</td>
 <h1>Source Code</h1>
 Here is some source code:
 <pre class=\"sourcecode\">
-	function <a href=\"http://".GetRootURL()."quality/testwebsite/en/helloworld/#\">HelloWorld</a>(\$strName)
+	function <a href=\"https://".GetRootURL()."quality/testwebsite/en/helloworld/#\">HelloWorld</a>(\$strName)
 	{
 		print(\"Hello \$strName\");
 	}
 </pre>";							
 				
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-element-wiki3";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-element-wiki3";
 			$this->TestCase_WikiElement(
 				$strURL,
 				$strExpected);
@@ -313,7 +313,7 @@ Some text
 </ul>
 '
 ;
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-element-wiki4";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-element-wiki4";
 			$this->TestCase_WikiElement( 
 				$strURL,
 				$strExpected);
@@ -330,7 +330,7 @@ if ($value &lt; 2 &amp;&amp; $other &gt; 1) {
 </pre>
 <pre class="sourcecode language-html">&lt;strong&gt;not HTML&lt;/strong&gt;</pre>
 ';
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-element-wiki5";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-element-wiki5";
 			$this->TestCase_WikiElement(
 				$strURL,
 				$strExpected);

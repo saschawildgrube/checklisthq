@@ -42,11 +42,11 @@
 			$this->Trace("PART 1: Testing the download URL generator");
 			$this->Trace("");
 			
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-download";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-download";
 			$this->TestCase_CheckURL(
 				$strURL,
 				array(
-					'<p><a href="http://'.GetRootURL().'quality/testwebsite/?command=download&amp;filepath=test-assembly.pdf">DOWNLOAD FROM ASSEMBLY</a></p>',
+					'<p><a href="https://'.GetRootURL().'quality/testwebsite/?command=download&amp;filepath=test-assembly.pdf">DOWNLOAD FROM ASSEMBLY</a></p>',
 					'<p>'
 					));
 
@@ -57,7 +57,7 @@
 			$this->TestCase_Download(
 				"DOWNLOAD FROM ASSEMBLY",
 				GetWDKDir()."quality/testwebsite/_source/assemblies/testdownload/download/test-assembly.pdf",
-				"http://".GetRootURL()."quality/testwebsite/?command=download&filepath=test-assembly.pdf");
+				"https://".GetRootURL()."quality/testwebsite/?command=download&filepath=test-assembly.pdf");
 
 		}
 		

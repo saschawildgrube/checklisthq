@@ -119,7 +119,7 @@
 			
 			$toolbarDef = new CToolbarDefinition();
 			$toolbarDef->AddTool("http://www.example.com", "list", "List");
-			$toolbarDef->AddTool("http://www.example.com", "listdetail", "Thumbnail List");
+			$toolbarDef->AddTool("http://www.example.com", "list-details", "Thumbnail List");
 			$toolbarDef->AddTool("http://www.example.com", "export", "Export");
 			$toolbarDef->AddTool("http://www.example.com", "modify", "Modify");
 			$toolbarDef->AddTool("http://www.example.com", "view", "View");

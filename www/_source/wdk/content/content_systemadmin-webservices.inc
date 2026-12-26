@@ -31,7 +31,8 @@
 			$arrayModuleConfig["webservices"][$strWebservice]["links"] = array(
 				$this->GetWebserviceURL($strWebservice)."?trace=1&command=info",
 				$this->GetWebserviceURL($strWebservice)."?trace=1&command=status",
-				$this->GetWebserviceURL($strWebservice)."?trace=1&command=performance");
+				$this->GetWebserviceURL($strWebservice)."?trace=1&command=performance",
+				$this->GetWebserviceURL($strWebservice)."?trace=1&command=resetlogs");
 
 				
 			$strWebservice = "system/log";			

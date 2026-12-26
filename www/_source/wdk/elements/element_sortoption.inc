@@ -46,7 +46,7 @@
 			$strASC = $this->m_linkicon->RenderLinkIcon($strURL,"chevron-down",$strToolTipAsc);
 
 			// ASC ACTIVE
-			$strASC_ACTIVE = $this->m_icon->RenderIcon("chevron-circle-down",$strToolTipAsc);
+			$strASC_ACTIVE = $this->m_icon->RenderIcon("chevron-circle-down");
 			
 			// DESC
 			$arrayParams = array();
@@ -56,7 +56,7 @@
 			$strDESC = $this->m_linkicon->RenderLinkIcon($strURL,"chevron-up",$strToolTipDesc);
 
 			// DESC ACTIVE
-			$strDESC_ACTIVE = $this->m_icon->RenderIcon("chevron-circle-up",$strToolTipDesc);
+			$strDESC_ACTIVE = $this->m_icon->RenderIcon("chevron-circle-up");
 
 		
 			

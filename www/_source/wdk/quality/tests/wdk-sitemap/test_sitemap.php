@@ -19,7 +19,7 @@
 		{
 			parent::OnTest();
 
-			$strURL_Root = "http://".GetRootURL()."quality/testwebsite/";
+			$strURL_Root = "https://".GetRootURL()."quality/testwebsite/";
 			
 			$strSitemapXML =
 '<?xml version="1.0" encoding="UTF-8"?>

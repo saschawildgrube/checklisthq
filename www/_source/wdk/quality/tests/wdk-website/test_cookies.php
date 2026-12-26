@@ -18,7 +18,7 @@
 
 
 			$this->TestCase_CheckURL(
-				"http://".GetRootURL()."quality/testwebsite/?content=test-cookies",
+				"https://".GetRootURL()."quality/testwebsite/?content=test-cookies",
 				array("testcookiepayload"), 
 				array(),
 				array(),

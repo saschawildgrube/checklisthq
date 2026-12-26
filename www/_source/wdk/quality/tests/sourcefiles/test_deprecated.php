@@ -11,6 +11,97 @@
 		 
 		
 		
+		// Return source lines containing direct global HttpRequest calls with >1 argument.
+		function FindDeprecatedHttpRequestCalls($strSource)
+		{
+			$arrayTokens = array();
+			foreach (token_get_all($strSource) as $vToken)
+			{
+				if (is_array($vToken))
+				{
+					if (in_array($vToken[0],array(T_WHITESPACE,T_COMMENT,T_DOC_COMMENT),true))
+					{
+						continue;
+					}
+				}
+				$arrayTokens[] = $vToken;
+			}
+			$arrayLines = array();
+			$nCount = ArrayCount($arrayTokens);
+			for ($nIndex = 0; $nIndex < $nCount; $nIndex++)
+			{
+				$vToken = $arrayTokens[$nIndex];
+				if (!is_array($vToken))
+				{
+					continue;
+				}
+				if (StringLowerCase(ltrim($vToken[1],"\\")) != "httprequest")
+				{
+					continue;
+				}
+				if ($nIndex > 0)
+				{
+					$vPrevious = $arrayTokens[$nIndex-1];
+					if (is_array($vPrevious))
+					{
+						if (in_array($vPrevious[0],array(T_FUNCTION,T_OBJECT_OPERATOR,T_DOUBLE_COLON,T_NEW),true))
+						{
+							continue;
+						}
+						if (in_array($vPrevious[1],array("?->","&"),true))
+						{
+							continue;
+						}
+					}
+					if ($vPrevious == "&")
+					{
+						continue;
+					}
+				}
+				if (ArrayGetValue($arrayTokens,$nIndex+1) !== "(")
+				{
+					continue;
+				}
+				$nDepth = 1;
+				for ($nArgument = $nIndex+2; $nArgument < $nCount; $nArgument++)
+				{
+					$vPart = $arrayTokens[$nArgument];
+					if (is_array($vPart))
+					{
+						if (in_array($vPart[0],array(T_CURLY_OPEN,T_DOLLAR_OPEN_CURLY_BRACES),true))
+						{
+							$nDepth++;
+						}
+						continue;
+					}
+					if (in_array($vPart,array("(","[","{"),true))
+					{
+						$nDepth++;
+					}
+					else if (in_array($vPart,array(")","]","}"),true))
+					{
+						$nDepth--;
+						if ($nDepth == 0)
+						{
+							break;
+						}
+					}
+					else if ($vPart == ",")
+					{
+						if ($nDepth == 1)
+						{
+							if (ArrayGetValue($arrayTokens,$nArgument+1) !== ")")
+							{
+								$arrayLines[] = $vToken[2];
+								break;
+							}
+						}
+					}
+				}
+			}
+			return $arrayLines;
+		}
+
 		function OnTestCaseCheckFile($strFilePath)
 		{ 
 			$arrayRegExp = array();
@@ -26,6 +117,11 @@
 				}
 
 
+				foreach ($this->FindDeprecatedHttpRequestCalls(FileRead($strFilePath)) as $nLine)
+				{
+					$this->Trace($strFilePath.":".$nLine.": HttpRequest positional arguments are deprecated; use one options array.");
+					$this->SetResult(false);
+				}
 				$arrayRegExp = array
 					(
 						'/[^gy]CheckCharSet\(/',
@@ -156,10 +252,14 @@
 						'/\%m/',
 						'/\%d/',	
 						'/utf8_encode\(/',
-						'/utf8_decode\(/',									
-						
+						'/utf8_decode\(/',
 					);
-					
+				
+				if ($strFileName != 'wdk_filesys.inc')
+				{
+					$arrayRegExp[] = '/unlink\(/';
+				}					
+
 				if ($strFileName != 'wdk_url.inc')
 				{
 					$arrayRegExp[] = '/urlencode\(/';
@@ -169,7 +269,14 @@
 				{
 					$arrayRegExp[] = '/$this->m_strLayoutHTML;/';  
 				}
-					
+
+				/*
+				if ($strFileName != 'wdk_json.inc')
+				{
+					$arrayRegExp[] = '/json_encode\(/';
+					$arrayRegExp[] = '/json_decode\(/';
+				}
+					*/
 			}
 			else if (	$strExtention == 'htm'
 						||  $strExtention == 'cfg')

@@ -18,7 +18,7 @@
 		function TestCase_DefinitionListElement($strContent,$strExpectedOutput)
 		{
 			$this->TestCase_CheckURL(
-				$strTestWebsiteURL = "http://".GetRootURL()."quality/testwebsite/?content=test-element-".$strContent,
+				$strTestWebsiteURL = "https://".GetRootURL()."quality/testwebsite/?content=test-element-".$strContent,
 				array($strExpectedOutput));			
 		}
 		
@@ -27,7 +27,7 @@
 			parent::OnTest();
 			$this->SetResult(true);
 
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-element-definitionlist";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-element-definitionlist";
 			$this->Trace("URL: ".$strURL);
 
 			$strExpected = "<dl>

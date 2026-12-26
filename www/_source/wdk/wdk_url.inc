@@ -101,7 +101,7 @@
     . '(([a-zA-Z0-9-.]*)\.([a-zA-Z]{2,20})|'.$strIPregex.'|localhost)' // HOST with TLD or IP or "localhost"
     . '(\:[0-9]{2,5})?' // PORT
     . '(\/([a-zA-Z0-9!$%&\/()=@+~,:;\-_]\.?)+)*\/?' // PATH allowing double slashes and commas, equal signs...
-    . '(\?([a-zA-Z\:+&$_.-][a-zA-Z0-9;:@&%=+\/$_,.\!\?\{\}\(\)\-]*)?)?' // GET Query      
+    . '(\?((?:[a-zA-Z\:+&$_.-]|%[0-9a-fA-F]{2})[a-zA-Z0-9;:@&%=+\/$_,.\!\?\{\}\(\)\-]*)?)?' // GET Query, including an encoded first character (e.g. %24top)
 		. '(#([a-zA-Z0-9!_\.\-\/][a-zA-Z0-9:&%!+\/=$_\~\.\?\-]*)?)?' // ANCHOR 
 		;
 		
@@ -190,6 +190,10 @@
 
 	function StringURLEncode($strString)
 	{
+		if ($strString === null)
+		{
+			return '';
+		}
 		return urlencode($strString);
 	}
 

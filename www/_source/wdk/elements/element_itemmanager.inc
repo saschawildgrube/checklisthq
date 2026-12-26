@@ -42,6 +42,18 @@
 					'cellstyle' => $strCellStyle));
 		}
 		
+		function SetColumnClipboard($strColumnID,$bClipboard = true,$strLabel = '')
+		{
+			foreach ($this->m_arrayData['columns'] as &$column)
+			{
+				if ($column['id'] == $strColumnID)
+				{
+					$column['clipboard'] = GetBoolValue($bClipboard);
+					$column['clipboardlabel'] = $strLabel;
+				}
+			}
+		}
+
 		function SetFilterOptionsForm($formDef,$strFormStyle,$strFormID)
 		{
 			$this->m_arrayData['filteroptionsformdef'] = $formDef;
@@ -132,6 +144,7 @@
 	class CItemManagerElement extends CElement
 	{
 		private $m_sortoption;
+		private $m_clipboard = null;
 		
 		function __construct(
 			CWebSite $website,
@@ -396,6 +409,21 @@
 						$strCell = $this->OnRenderDataCell(
 							$strColumnID,
 							$arrayItem);
+						if (GetBoolValue(ArrayGetValue($column,'clipboard')))
+						{
+							$strLabel = ArrayGetValue($column,'clipboardlabel');
+							if ($strLabel == '')
+							{
+								$strLabel = ArrayGetValue($column,'text');
+							}
+							$strValue = ArrayGetValue($arrayItem,$strColumnID);
+							if ($this->m_clipboard == null)
+							{
+								$this->IncludeElement('clipboard');
+								$this->m_clipboard = new CClipboardElement($this->GetWebsite(),'default');
+							}
+							$strCell = $this->m_clipboard->RenderClipboardText($strLabel,$strValue);
+						}
 						if ($strCell == '')
 						{
 							$strCell = '&nbsp;';

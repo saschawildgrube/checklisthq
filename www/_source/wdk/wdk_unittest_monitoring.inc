@@ -119,15 +119,15 @@
 				if ($strMainDomain != $strDomain)
 				{
 					$strResponse = HttpRequest(
-						'http://'.$strDomain, 
-						array(),
-						"get",
-						10,
-						array(),
-						array(),
-						true);
+						array
+						(
+							"url" => 'http://'.$strDomain,
+							"timeout" => 10,
+							"headersinoutput" => true,
+							"verifytls" => true
+						));
 					
-					if ($strResponse == false)
+					if ($strResponse === false)
 					{
 						$this->Trace("Host does not respond!");
 						$bResult = false;
@@ -191,15 +191,15 @@
 					if ($strMainDomain != $strDomainWWW)
 					{
 						$strResponse = HttpRequest(
-							'http://'.$strDomainWWW, 
-							array(),
-							"get",
-							10,
-							array(),
-							array(),
-							true);
+							array
+							(
+								"url" => 'http://'.$strDomainWWW,
+								"timeout" => 10,
+								"headersinoutput" => true,
+								"verifytls" => true
+							));
 						
-						if ($strResponse == false)
+						if ($strResponse === false)
 						{
 							$this->Trace("Host does not respond!");
 							$bResult = false;

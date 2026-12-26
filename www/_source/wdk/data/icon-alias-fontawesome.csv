@@ -6,7 +6,7 @@ help,							question-circle
 link-external,  	external-link
 execute,					play
 view,							folder-open
-delete,						remove
+delete,						times
 modify,						edit
 add,							plus
 import,						upload

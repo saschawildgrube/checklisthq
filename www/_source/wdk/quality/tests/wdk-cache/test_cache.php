@@ -12,7 +12,13 @@
 		function TestCase_Cache($cache)
 		{
 			$this->Trace('FlushCache');
-			$cache->FlushCache();
+			if ($cache->FlushCache() != true)
+			{
+				$this->Trace("FlushCache() returned false.");
+				$this->Trace('TESTCASE FAILED');
+				$this->SetResult(false);
+				return;
+			}
 			$arrayCacheObjectInfos = $cache->GetAllCacheObjectInfos();
 			if (ArrayCount($arrayCacheObjectInfos) != 0)
 			{
@@ -50,7 +56,13 @@
 			}
 			
 			$this->Trace('Delete a cache object');
-			$cache->DeleteCacheObject('a');
+			if ($cache->DeleteCacheObject('a') != true)
+			{
+				$this->Trace("DeleteCacheObject('a') returned false.");
+				$this->Trace('TESTCASE FAILED');
+				$this->SetResult(false);
+				return;
+			}
 			if ($cache->GetCacheObject('a') != false)
 			{
 				$this->Trace('GetCacheObject did not return false.');
@@ -94,7 +106,13 @@
 			}
 		
 			$this->Trace('Flush the cache');			
-			$cache->FlushCache();
+			if ($cache->FlushCache() != true)
+			{
+				$this->Trace("FlushCache() returned false.");
+				$this->Trace('TESTCASE FAILED');
+				$this->SetResult(false);
+				return;
+			}
 			if ($cache->GetCacheObject('a') != false)
 			{
 				$this->Trace('GetCacheObject(a) did not return false.');
@@ -186,8 +204,16 @@
 				return;	
 			}
 
+			sleep(2);
+
 			$this->Trace('Clear the cache (remove all expired entries)');			
-			$cache->ClearCache();
+			if ($cache->ClearCache() != true)
+			{
+				$this->Trace("ClearCache() returned false.");
+				$this->Trace('TESTCASE FAILED');
+				$this->SetResult(false);
+				return;
+			}
 			$arrayCacheObjectInfos = $cache->GetAllCacheObjectInfos();
 			if (ArrayCount($arrayCacheObjectInfos) != 1) // because of cache object c
 			{
@@ -218,7 +244,13 @@
 				return;	
 			}
 			
-			$cache->FlushCache();
+			if ($cache->FlushCache() != true)
+			{
+				$this->Trace("FlushCache() returned false.");
+				$this->Trace('TESTCASE FAILED');
+				$this->SetResult(false);
+				return;
+			}
 			$arrayCacheObjectInfos = $cache->GetAllCacheObjectInfos();
 			if (ArrayCount($arrayCacheObjectInfos) != 0)
 			{
@@ -251,7 +283,9 @@
 			$this->Trace('GetTempDir(): '.GetTempDir());
 			if (IsDirectoryReadWriteAccess(GetTempDir()))
 			{
-				$cache = new CFileCache(GetTempDir());
+				// Keep concurrent test runs in separate cache scopes.
+				$cache = new CFileCache(GetTempDir(),'test-'.MakeNumericToken(20));
+				$this->Trace('CFileCache::GetScopeID(): '.$cache->GetScopeID());
 				$this->Trace('CFileCache::GetCacheDirectory(): '.$cache->GetCacheDirectory());
 				if ($cache->IsReady() == false)
 				{

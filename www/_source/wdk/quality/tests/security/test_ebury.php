@@ -31,13 +31,14 @@
 			$this->Trace("WDK_USERS ALL=(ALL) NOPASSWD: /usr/bin/ipcs");
 			$this->Trace("");
 			
-			$arrayResult = array();
-			$bResult = ShellExecute(
-				"sudo",
-				array("-u root", "ipcs -m"),
-				array(),
-				"",
-				$arrayResult);
+			$arrayResult = ShellExecute(
+				array
+				(
+					"command" => "sudo",
+					"params" => array("-u root", "ipcs -m")
+				)
+			);
+			$bResult = ($arrayResult !== false);
 
 			$this->Trace("bResult = ".RenderValue($bResult));				
 			$this->Trace($arrayResult);

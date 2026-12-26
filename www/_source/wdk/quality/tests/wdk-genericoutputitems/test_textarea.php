@@ -19,7 +19,7 @@
 		function TestCase_GenericOutputItems($strContent,$arrayExpectedOutput)
 		{
 			$this->TestCase_CheckURL(
-				$strTestWebsiteURL = "http://".GetRootURL()."quality/testwebsite/?content=test-genericoutputitem-".$strContent,
+				$strTestWebsiteURL = "https://".GetRootURL()."quality/testwebsite/?content=test-genericoutputitem-".$strContent,
 				$arrayExpectedOutput);
 		}
 		
@@ -28,7 +28,7 @@
 			parent::OnTest();
 			$this->SetResult(true);
 			
-			$arrayExpectedOutput[] = '<a href="http://'.GetRootURL()."quality/testwebsite/en/test-genericoutputitem-textarea/";
+			$arrayExpectedOutput[] = '<a href="https://'.GetRootURL()."quality/testwebsite/en/test-genericoutputitem-textarea/";
 			$arrayExpectedOutput[] = '{URL content=""}';
 		
 			$this->TestCase_GenericOutputItems(

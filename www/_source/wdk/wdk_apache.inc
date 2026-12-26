@@ -6,13 +6,13 @@
 		$arrayVersion["NAME"] = "Apache";
 		
 		require_once("wdk_shell.inc");
-		$arrayResult = array();
-		ShellExecute(
-			"apachectl",
-			array("-v"),
-			array(),
-			"",
-			$arrayResult);
+		$arrayResult = ShellExecute(
+			array
+			(
+				"command" => "apachectl",
+				"params" => array("-v")
+			)
+		);
 		$strStdOut = ArrayGetValue($arrayResult,"stdout");
 		
 		$arrayApacheStatus = StringExplode($strStdOut,"\n",true);

@@ -13,14 +13,30 @@
 
 	function MakeNumericToken($nLength)
 	{
+		$nLength = min(intval($nLength),40);
 		if ($nLength <= 0)
 		{
-			return "";	
+			return "";
 		}
-		$strToken = sha1(microtime(true).rand());
-		$strToken = StringLowerCase($strToken);
-		$strToken = strtr($strToken,"abcdef","123456");
-		$strToken = StringSection($strToken,0,min(intval($nLength),40));
+
+		$strToken = "";
+		$nDigits = 0;
+		while ($nDigits < $nLength)
+		{
+			$nRemaining = $nLength-$nDigits;
+			$strRandom = random_bytes($nRemaining);
+			for ($nIndex = 0; $nIndex < $nRemaining; $nIndex++)
+			{
+				$nByte = ord($strRandom[$nIndex]);
+				// Reject values outside a multiple of ten to keep digits uniformly distributed.
+				if ($nByte < 250)
+				{
+					$strToken .= (string)($nByte % 10);
+					$nDigits++;
+				}
+			}
+		}
+
 		return $strToken;
 	}
 	

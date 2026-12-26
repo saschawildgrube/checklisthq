@@ -84,6 +84,7 @@
 			$this->m_arrayObfuscationItems = array(
 				"accesscode",
 				"/webservice.*accesscode/",
+				"/server_.*_accesscode/",
 				"password",
 				"passwordhash",
 				"authenticationpayload",

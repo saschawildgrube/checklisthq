@@ -19,6 +19,7 @@ class JsonEditorField extends React.Component
 		return e('span', { className: this.props.className },
 			e('input', {
 				ref: this.props.inputRef,
+				maxLength: 10000,
 				value: this.state.draft, 'aria-label': this.props.label,
 				'aria-invalid': !!this.state.error, title: this.state.error,
 				onFocus: () => { this.focused = true; },
@@ -74,8 +75,8 @@ class JsonEditorNewRow extends React.Component
 	render()
 	{
 		return e('div', { className: 'jsoneditor-row jsoneditor-new-row', onBlur: event => { if (!event.currentTarget.contains(event.relatedTarget)) this.commit(); }, onKeyDown: event => { if (event.key === 'Enter') { event.preventDefault(); this.commit(true); } } },
-			this.props.array ? e('span', {}, 'New item') : e('input', { ref: input => { this.firstInput = input; }, className: 'jsoneditor-key', placeholder: 'New key', 'aria-label': 'New property name', value: this.state.name, onChange: event => this.setState({ name: event.target.value, error: '' }) }),
-			e('input', { ref: this.props.array ? input => { this.firstInput = input; } : undefined, className: 'jsoneditor-value', placeholder: 'Value', 'aria-label': 'New value', value: this.state.value, onChange: event => this.setState({ value: event.target.value, error: '', type: null }) }),
+			this.props.array ? e('span', {}, 'New item') : e('input', { ref: input => { this.firstInput = input; }, className: 'jsoneditor-key', maxLength: 10000, placeholder: 'New key', 'aria-label': 'New property name', value: this.state.name, onChange: event => this.setState({ name: event.target.value, error: '' }) }),
+			e('input', { ref: this.props.array ? input => { this.firstInput = input; } : undefined, className: 'jsoneditor-value', maxLength: 10000, placeholder: 'Value', 'aria-label': 'New value', value: this.state.value, onChange: event => this.setState({ value: event.target.value, error: '', type: null }) }),
 			e(JsonEditorType, { label: 'New value type', value: this.state.type || this.props.detectType(this.state.value), onChange: event => {
 				const type = event.target.value, defaults = { string: this.state.value, number: '0', boolean: 'false', null: 'null', object: '{}', array: '[]' };
 				this.setState({ type: type, value: defaults[type] });
@@ -99,6 +100,7 @@ class JsonEditor extends WDKReactComponent
 	}
 	componentWillUnmount()
 	{
+		this.stopPaste();
 		document.removeEventListener('keydown', this.fullscreenKeyDown);
 		if (this.state.fullscreen) document.body.style.overflow = this.previousBodyOverflow;
 		super.componentWillUnmount();
@@ -113,6 +115,452 @@ class JsonEditor extends WDKReactComponent
 		}
 		else document.body.style.overflow = this.previousBodyOverflow;
 		this.setState({ fullscreen: enabled });
+	}
+	// Limits are UTF-16 code units, matching textarea selection offsets and maxlength.
+	// Keep the expensive editor bounded even for small but deeply nested JSON.
+	static get textLimit()
+	{
+		return 1000000;
+	}
+	static needsPlainText(raw)
+	{
+		return JsonEditor.plainTextReason(raw) !== '';
+	}
+	static plainTextReason(raw)
+	{
+		if (raw.length > 200000)
+		{
+			return 'The text contains ' + raw.length.toLocaleString('en-US') + ' characters, exceeding the full-editing limit of 200,000 characters.';
+		}
+		let quoted = false;
+		let escaped = false;
+		let depth = 0;
+		let work = 0;
+		let lines = 1;
+		for (const character of raw)
+		{
+			if (character === '\n')
+			{
+				lines++;
+				if (lines > 1600)
+				{
+					return 'The text exceeds the full-editing limit of 1,600 lines.';
+				}
+			}
+			if (escaped)
+			{
+				escaped = false;
+				continue;
+			}
+			if (quoted)
+			{
+				if (character === '\\')
+				{
+					escaped = true;
+				}
+				if (character === '"')
+				{
+					quoted = false;
+				}
+				continue;
+			}
+			if (character === '"')
+			{
+				quoted = true;
+			}
+			if (character === '{')
+			{
+				depth++;
+			}
+			if (character === '[')
+			{
+				depth++;
+			}
+			if (character === '}')
+			{
+				depth = Math.max(0, depth - 1);
+			}
+			if (character === ']')
+			{
+				depth = Math.max(0, depth - 1);
+			}
+			if (depth > 32)
+			{
+				return 'The nesting depth exceeds the full-editing limit of 32 levels.';
+			}
+			if (!/\s/.test(character))
+			{
+				work++;
+				if (work > 9000)
+				{
+					return 'The text exceeds the full-editing complexity budget of 9,000 units, which counts characters and punctuation outside string contents, excluding whitespace.';
+				}
+			}
+		}
+		return '';
+	}
+	plainTextMode()
+	{
+		if (this.modeRaw !== this.state.raw)
+		{
+			this.modeRaw = this.state.raw;
+			this.modeReason = JsonEditor.plainTextReason(this.state.raw);
+			this.modePlainText = this.modeReason !== '';
+		}
+		return this.modePlainText;
+	}
+	paste(event)
+	{
+		if (this.pasteJob)
+		{
+			event.preventDefault();
+			return;
+		}
+		const input = event.target;
+		if (!input.matches('input, textarea'))
+		{
+			return;
+		}
+		const text = event.clipboardData.getData('text/plain');
+		let limit = 10000;
+		let message = 'Copied text is too long for this field (limit: 10,000 characters). Paste it into the raw editor instead.';
+		if (input === this.rawInput)
+		{
+			limit = JsonEditor.textLimit;
+			message = 'Copied text is too long. Pasting it would exceed the editor limit of 1,000,000 characters. Your existing content has not been changed.';
+		}
+		else if (input.classList.contains('jsoneditor-search'))
+		{
+			limit = 256;
+			message = 'Copied text is too long for the search field (limit: 256 characters).';
+		}
+		const start = input.selectionStart;
+		const end = input.selectionEnd;
+		if (input.value.length - (end - start) + text.length > limit)
+		{
+			event.preventDefault();
+			this.setState({ inputMessage: message });
+			return;
+		}
+		if (input !== this.rawInput)
+		{
+			if (input.closest('.jsoneditor-tree'))
+			{
+				const next = input.value.slice(0, start) + text + input.value.slice(end);
+				const reason = JsonEditor.plainTextReason(next);
+				if (reason !== '')
+				{
+					event.preventDefault();
+					this.setState
+					({
+						inputMessage: reason + ' Paste it into the raw editor to use plain-text mode. Your existing content has not been changed.'
+					});
+					return;
+				}
+			}
+		}
+		if (input === this.rawInput)
+		{
+			event.preventDefault();
+			this.startPaste(input, text, start, end);
+			return;
+		}
+		this.setState({ inputMessage: '' });
+	}
+	startPaste(input, text, start, end)
+	{
+		const job =
+		{
+			before: Object.assign({}, this.state),
+			beforeTree: this.treeMemo,
+			start: start,
+			end: end,
+			scrollTop: input.scrollTop,
+			scrollLeft: input.scrollLeft,
+			raw: input.value.slice(0, start) + text.replace(/\r\n?/g, '\n') + input.value.slice(end),
+			caret: start + text.replace(/\r\n?/g, '\n').length,
+			phase: 'waiting',
+			rawLimit: 0,
+			rowLimit: 0,
+			highlights: []
+		};
+		this.pasteJob = job;
+		this.setState
+		({
+			processing: true,
+			pasteStage: 'Processing pasted text…',
+			inputMessage: ''
+		}, () =>
+		{
+			if (this.cancelPasteButton)
+			{
+				this.cancelPasteButton.focus();
+			}
+			this.queuePaste(job, () =>
+			{
+				job.phase = 'raw';
+				this.parse(job.raw, () => this.queuePaste(job, () => this.advancePaste(job)));
+			});
+		});
+	}
+	queuePaste(job, action)
+	{
+		// Run after a paint, and yield again between DOM batches so Cancel can run.
+		job.frame = requestAnimationFrame(() =>
+		{
+			job.timer = setTimeout(() =>
+			{
+				if (this.pasteJob !== job)
+				{
+					return;
+				}
+				action();
+			}, 0);
+		});
+	}
+	advancePaste(job)
+	{
+		if (job.phase === 'raw')
+		{
+			if (this.plainTextMode())
+			{
+				this.finishPaste(job);
+				return;
+			}
+			if (!job.tokens)
+			{
+				job.tokens = this.tokens(this.state.raw);
+				job.lines = this.allRawLines().length;
+			}
+			const next = job.tokens.slice(job.highlights.length, job.highlights.length + 200);
+			job.highlights = job.highlights.concat(next.map(token => this.highlightToken(token)));
+			job.rawLimit += 200;
+			this.setState({ pasteStage: 'Preparing text view…' }, () =>
+			{
+				if (job.highlights.length === job.tokens.length)
+				{
+					if (job.rawLimit >= job.lines)
+					{
+						this.highlightMemo =
+						{
+							raw: this.state.raw,
+							query: this.state.query,
+							elements: job.highlights
+						};
+						job.phase = 'tree';
+					}
+				}
+				this.queuePaste(job, () => this.advancePaste(job));
+			});
+			return;
+		}
+		job.rowLimit += 25;
+		this.setState({ pasteStage: 'Preparing tree view…' }, () =>
+		{
+			if (this.treeIncomplete)
+			{
+				this.queuePaste(job, () => this.advancePaste(job));
+				return;
+			}
+			this.queuePaste(job, () => this.finishPaste(job));
+		});
+	}
+	stopPaste()
+	{
+		const job = this.pasteJob;
+		if (job)
+		{
+			cancelAnimationFrame(job.frame);
+			clearTimeout(job.timer);
+			this.pasteJob = null;
+		}
+		return job;
+	}
+	cancelPaste()
+	{
+		const job = this.stopPaste();
+		if (!job)
+		{
+			return;
+		}
+		this.treeMemo = job.beforeTree;
+		this.setState(Object.assign({}, job.before,
+		{
+			processing: false,
+			pasteStage: '',
+			inputMessage: 'Paste cancelled. Your previous content has been restored.'
+		}), () =>
+		{
+			if (this.rawInput)
+			{
+				this.rawInput.focus();
+				this.rawInput.setSelectionRange(job.start, job.end);
+				this.rawInput.scrollTop = job.scrollTop;
+				this.rawInput.scrollLeft = job.scrollLeft;
+				this.syncRawScroll();
+			}
+		});
+	}
+	finishPaste(job)
+	{
+		if (this.pasteJob !== job)
+		{
+			return;
+		}
+		this.stopPaste();
+		this.setState({ processing: false, pasteStage: '' }, () =>
+		{
+			if (this.rawInput)
+			{
+				this.rawInput.focus();
+				this.rawInput.setSelectionRange(job.caret, job.caret);
+			}
+		});
+	}
+	processingNotice()
+	{
+		if (!this.state.processing)
+		{
+			return null;
+		}
+		return e('div',
+		{
+			className: 'jsoneditor-processing',
+			role: 'dialog',
+			'aria-modal': true,
+			'aria-label': 'Processing pasted text',
+			onKeyDown: event =>
+			{
+				if (event.key === 'Escape')
+				{
+					event.preventDefault();
+					event.stopPropagation();
+					this.cancelPaste();
+				}
+				if (event.key === 'Tab')
+				{
+					event.preventDefault();
+				}
+			}
+		},
+			e('div', { className: 'jsoneditor-processing-card' },
+				e('span', { className: 'jsoneditor-spinner', 'aria-hidden': true }),
+				e('span', { role: 'status' }, this.state.pasteStage),
+				e('button',
+				{
+					type: 'button',
+					ref: button => { this.cancelPasteButton = button; },
+					onClick: () => this.cancelPaste()
+				}, 'Cancel')));
+	}
+	inputNotice()
+	{
+		if (this.state.inputMessage)
+		{
+			return e('p', { className: 'jsoneditor-error', role: 'alert' }, this.state.inputMessage);
+		}
+		return null;
+	}
+	modeNotice()
+	{
+		if (this.plainTextMode())
+		{
+			return e('p', { className: 'jsoneditor-notice', role: 'status' }, 'Plain-text mode: ' + this.modeReason + ' JSON validation, highlighting, folding and tree editing are paused. All text is preserved and remains editable. Full editing resumes when all limits are met. The maximum document size is 1,000,000 characters.');
+		}
+		return null;
+	}
+	formatRaw()
+	{
+		if (this.state.processing)
+		{
+			return;
+		}
+		if (this.plainTextMode())
+		{
+			return;
+		}
+		if (!this.state.error)
+		{
+			const raw = JSON.stringify(this.state.data, null, 2);
+			if (raw.length <= JsonEditor.textLimit)
+			{
+				this.setState({ raw: raw });
+			}
+		}
+	}
+	treeContent()
+	{
+		if (this.plainTextMode())
+		{
+			return e('p', {}, 'Tree editing is paused in plain-text mode. Edit the raw text to continue.');
+		}
+		if (this.pasteJob)
+		{
+			if (this.pasteJob.phase !== 'tree')
+			{
+				return null;
+			}
+		}
+		const dependencies = [this.state.data, this.state.collapsed, this.state.query, this.state.activePath, this.state.revision];
+		if (!this.pasteJob)
+		{
+			if (this.treeMemo)
+			{
+				if (dependencies.every((value, index) => value === this.treeMemo.dependencies[index]))
+				{
+					this.treeIncomplete = false;
+					return this.treeMemo.element;
+				}
+			}
+		}
+		this.treeRows = 0;
+		this.treeIncomplete = false;
+		const element = this.node(this.state.data, [], false);
+		if (!this.treeIncomplete)
+		{
+			this.treeMemo = { dependencies: dependencies, element: element };
+		}
+		return element;
+	}
+	sourceHighlight()
+	{
+		if (this.plainTextMode())
+		{
+			return null;
+		}
+		if (this.pasteJob)
+		{
+			return this.pasteJob.highlights;
+		}
+		if (this.highlightMemo)
+		{
+			if (this.highlightMemo.raw === this.state.raw)
+			{
+				if (this.highlightMemo.query === this.state.query)
+				{
+					return this.highlightMemo.elements;
+				}
+			}
+		}
+		this.highlightMemo =
+		{
+			raw: this.state.raw,
+			query: this.state.query,
+			elements: this.tokens(this.state.raw).map(token => this.highlightToken(token))
+		};
+		return this.highlightMemo.elements;
+	}
+	validationStatus()
+	{
+		if (this.plainTextMode())
+		{
+			return 'Plain text - JSON not validated';
+		}
+		if (this.state.error)
+		{
+			return 'Invalid JSON';
+		}
+		return 'Valid JSON';
 	}
 	type(value) { return value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value; }
 	// Preserve every character, including incomplete JSON, for the highlighting layer.
@@ -146,9 +594,20 @@ class JsonEditor extends WDKReactComponent
 			if (this.lineNumbers) this.lineNumbers.scrollTop = this.rawInput.scrollTop;
 		}
 	}
-	componentDidUpdate() { this.syncRawScroll(); }
+	componentDidUpdate()
+	{
+		if (this.editor)
+		{
+			this.editor.inert = !!this.state.processing;
+		}
+		this.syncRawScroll();
+	}
 	syncEditors(source)
 	{
+		if (this.plainTextMode())
+		{
+			return;
+		}
 		const raw = this.hasRawFolds() ? this.foldedRaw : this.rawInput;
 		const from = source === 'raw' ? raw : this.treePane, to = source === 'raw' ? this.treePane : raw;
 		if (source === 'raw' && !this.hasRawFolds()) this.syncRawScroll();
@@ -159,6 +618,20 @@ class JsonEditor extends WDKReactComponent
 	}
 	rawRanges()
 	{
+		if (this.plainTextMode())
+		{
+			return [];
+		}
+		if (this.rangeMemo)
+		{
+			if (this.rangeMemo.raw === this.state.raw)
+			{
+				if (this.rangeMemo.error === this.state.error)
+				{
+					return this.rangeMemo.ranges;
+				}
+			}
+		}
 		const ranges = [], stack = [], paths = {};
 		if (!this.state.error) this.sourceRange([], paths);
 		let quoted = false, escaped = false, line = 0;
@@ -177,7 +650,9 @@ class JsonEditor extends WDKReactComponent
 				if (range && line > range.line) ranges.push(Object.assign(range, { end: index, endLine: line }));
 			}
 		}
-		return ranges.sort((a, b) => a.start - b.start);
+		ranges.sort((a, b) => a.start - b.start);
+		this.rangeMemo = { raw: this.state.raw, error: this.state.error, ranges: ranges };
+		return ranges;
 	}
 	rawRangeClosed(range)
 	{
@@ -200,6 +675,30 @@ class JsonEditor extends WDKReactComponent
 	}
 	rawLines()
 	{
+		if (this.pasteJob)
+		{
+			if (this.pasteJob.rawLimit === 0)
+			{
+				return [];
+			}
+			return this.allRawLines().slice(0, this.pasteJob.rawLimit);
+		}
+		return this.allRawLines();
+	}
+	allRawLines()
+	{
+		if (this.plainTextMode())
+		{
+			return [];
+		}
+		const dependencies = [this.state.raw, this.state.error, this.state.collapsed, this.state.rawCollapsed];
+		if (this.lineMemo)
+		{
+			if (dependencies.every((value, index) => value === this.lineMemo.dependencies[index]))
+			{
+				return this.lineMemo.lines;
+			}
+		}
 		const lines = this.state.raw.split('\n'), ranges = this.rawRanges(), output = [];
 		for (let line = 0; line < lines.length; line++)
 		{
@@ -214,6 +713,7 @@ class JsonEditor extends WDKReactComponent
 			output.push({ line: line, text: text, range: range, closed: closed });
 			if (closed) line = range.endLine;
 		}
+		this.lineMemo = { dependencies: dependencies, lines: output };
 		return output;
 	}
 	editRaw()
@@ -222,6 +722,10 @@ class JsonEditor extends WDKReactComponent
 	}
 	rawKeyDown(event)
 	{
+		if (this.plainTextMode())
+		{
+			return;
+		}
 		if (!event.ctrlKey && !event.metaKey && !event.altKey && !event.isComposing)
 		{
 			const input = event.currentTarget, start = input.selectionStart, end = input.selectionEnd;
@@ -321,22 +825,73 @@ class JsonEditor extends WDKReactComponent
 	}
 	infer(text)
 	{
+		if (JsonEditor.needsPlainText(text))
+		{
+			return text;
+		}
 		try { const value = JSON.parse(text); if (typeof value === 'number' && !Number.isFinite(value)) return text; return value; }
 		catch (error) { return text; }
 	}
 	valueText(value) { return typeof value === 'string' ? value : JSON.stringify(value); }
-	parse(raw)
+	parse(raw, onComplete)
 	{
-		this.setState({ rawCollapsed: {} });
+		if (raw.length > JsonEditor.textLimit)
+		{
+			this.setState({ inputMessage: 'Text is too long. The editor limit is 1,000,000 characters. Your existing content has not been changed.' }, onComplete);
+			return;
+		}
+		if (JsonEditor.needsPlainText(raw))
+		{
+			this.setState
+			({
+				raw: raw,
+				error: '',
+				inputMessage: '',
+				rawCollapsed: {},
+				collapsed: {},
+				rawVisible: true,
+				activePath: [],
+				searchMessage: ''
+			}, onComplete);
+			return;
+		}
+		// JSON.parse throws for incomplete input; retain the last valid tree.
 		try
 		{
-			const data = JSON.parse(raw, (key, value) => {
-				if (typeof value === 'number' && !Number.isFinite(value)) throw new Error('Numbers must be finite.');
+			let finite = true;
+			const data = JSON.parse(raw, (key, value) =>
+			{
+				if (typeof value === 'number')
+				{
+					if (!Number.isFinite(value))
+					{
+						finite = false;
+					}
+				}
 				return value;
 			});
-			this.setState(state => ({ raw: raw, data: data, error: '', collapsed: {}, revision: state.revision + 1 }));
+			if (!finite)
+			{
+				this.setState({ raw: raw, error: 'Numbers must be finite.', rawCollapsed: {}, inputMessage: '' }, onComplete);
+				return;
+			}
+			this.setState(state =>
+			({
+				raw: raw,
+				data: data,
+				error: '',
+				inputMessage: '',
+				rawCollapsed: {},
+				collapsed: {},
+				revision: state.revision + 1,
+				activePath: [],
+				searchMessage: ''
+			}), onComplete);
 		}
-		catch (error) { this.setState({ raw: raw, error: error.message }); }
+		catch (error)
+		{
+			this.setState({ raw: raw, error: error.message, rawCollapsed: {}, inputMessage: '' }, onComplete);
+		}
 	}
 	get(data, path) { return path.reduce((value, key) => value[key], data); }
 	// Define own properties so keys such as __proto__ remain ordinary JSON data.
@@ -346,6 +901,10 @@ class JsonEditor extends WDKReactComponent
 	}
 	change(path, value, remove = false)
 	{
+		if (this.state.processing)
+		{
+			return;
+		}
 		if (this.state.error) return;
 		let data = JSON.parse(JSON.stringify(this.state.data));
 		if (!path.length) data = remove ? null : value;
@@ -356,7 +915,19 @@ class JsonEditor extends WDKReactComponent
 			if (remove) { if (Array.isArray(parent)) parent.splice(key, 1); else delete parent[key]; }
 			else this.put(parent, key, value);
 		}
-		this.setState({ data: data, raw: JSON.stringify(data, null, 2), rawCollapsed: {} });
+		const raw = JSON.stringify(data, null, 2);
+		if (raw.length > JsonEditor.textLimit)
+		{
+			this.setState({ inputMessage: 'This edit would exceed the editor limit of 1,000,000 characters. Your existing content has not been changed.' });
+			return;
+		}
+		if (JsonEditor.needsPlainText(raw))
+		{
+			// Keep the last bounded tree when a tree edit switches to plain text.
+			this.parse(raw);
+			return;
+		}
+		this.setState({ data: data, raw: raw, rawCollapsed: {}, inputMessage: '' });
 	}
 	rename(path, name, focusValue = false)
 	{
@@ -442,6 +1013,10 @@ class JsonEditor extends WDKReactComponent
 	}
 	toggleAll()
 	{
+		if (this.plainTextMode())
+		{
+			return;
+		}
 		const expand = this.hasRawFolds() || Object.values(this.state.collapsed).some(Boolean);
 		this.setBranches(!expand);
 		// Format valid compact JSON so its branches have foldable source lines.
@@ -487,6 +1062,10 @@ class JsonEditor extends WDKReactComponent
 	}
 	findNext(backward = false)
 	{
+		if (this.plainTextMode())
+		{
+			return;
+		}
 		const query = this.state.query.toLowerCase();
 		if (!query) return;
 		const matches = [];
@@ -540,6 +1119,10 @@ class JsonEditor extends WDKReactComponent
 	}
 	togglePane(pane)
 	{
+		if (this.plainTextMode())
+		{
+			return;
+		}
 		this.setState(state => {
 			const next = { rawVisible: state.rawVisible, treeVisible: state.treeVisible };
 			next[pane] = !next[pane];
@@ -550,6 +1133,15 @@ class JsonEditor extends WDKReactComponent
 	button(label, onClick, props = {}) { return e('button', Object.assign({ type: 'button', onClick: onClick }, props), label); }
 	node(value, path, parentIsArray)
 	{
+		if (this.pasteJob)
+		{
+			if (this.treeRows >= this.pasteJob.rowLimit)
+			{
+				this.treeIncomplete = true;
+				return null;
+			}
+			this.treeRows++;
+		}
 		const type = this.type(value), branch = type === 'object' || type === 'array';
 		const id = JSON.stringify(path), closed = !!this.state.collapsed[id];
 		const label = path.length ? String(path[path.length - 1]) : 'root';
@@ -578,33 +1170,73 @@ class JsonEditor extends WDKReactComponent
 	}
 	sharedToolbar()
 	{
+		if (this.plainTextMode())
+		{
+			let label = 'Full Screen';
+			if (this.state.fullscreen)
+			{
+				label = 'Exit Full Screen';
+			}
+			return e('div', { className: 'jsoneditor-shared-toolbar', role: 'toolbar', 'aria-label': 'JSON editor controls' },
+				e('span', {}, 'Plain-text mode'),
+				e('span', { className: 'jsoneditor-view-controls' },
+					this.button(label, () => this.setFullscreen(!this.state.fullscreen), { className: 'jsoneditor-tool jsoneditor-mode' })));
+		}
 		const expand = this.hasRawFolds() || Object.values(this.state.collapsed).some(Boolean);
 		return e('div', { className: 'jsoneditor-shared-toolbar', role: 'toolbar', 'aria-label': 'JSON editor controls' },
 			this.iconButton(expand ? 'expand' : 'compress', expand ? 'Expand all' : 'Collapse all', () => this.toggleAll()),
 			this.hasRawFolds() && this.iconButton('pencil', 'Expand folds to edit source', () => this.editRaw()),
-			e('input', { className: 'jsoneditor-search', type: 'search', placeholder: 'Find key or value', 'aria-label': 'Find key or value', value: this.state.query, onChange: event => this.setState({ query: event.target.value, searchIndex: -1, searchMessage: '' }), onKeyDown: event => { if (event.key === 'Enter') { event.preventDefault(); this.findNext(event.shiftKey); } } }),
+			e('input', { className: 'jsoneditor-search', type: 'search', maxLength: 256, placeholder: 'Find key or value', 'aria-label': 'Find key or value', value: this.state.query, onChange: event => this.setState({ query: event.target.value, searchIndex: -1, searchMessage: '' }), onKeyDown: event => { if (event.key === 'Enter') { event.preventDefault(); this.findNext(event.shiftKey); } } }),
 			this.iconButton('search', 'Find next (Enter)', () => this.findNext()),
 			e('span', { className: 'jsoneditor-view-controls' },
-				this.button('Full screen', () => this.setFullscreen(true), { className: 'jsoneditor-tool jsoneditor-mode', hidden: !!this.state.fullscreen }),
-				this.button('Normal view', () => this.setFullscreen(false), { className: 'jsoneditor-tool jsoneditor-mode', hidden: !this.state.fullscreen })));
+				this.button('Full Screen', () => this.setFullscreen(true), { className: 'jsoneditor-tool jsoneditor-mode', hidden: !!this.state.fullscreen }),
+				this.button('Exit Full Screen', () => this.setFullscreen(false), { className: 'jsoneditor-tool jsoneditor-mode', hidden: !this.state.fullscreen })));
 	}
 	render()
 	{
-		return e('div', { className: 'jsoneditor-editor' + (this.state.fullscreen ? ' jsoneditor-fullscreen' : ''), ref: element => { this.editor = element; } },
+		let reuse = false;
+		if (this.pasteJob)
+		{
+			reuse = this.pasteJob.phase === 'waiting';
+		}
+		if (!reuse)
+		{
+			this.editorView = this.renderEditor();
+		}
+		return e('div', { className: 'jsoneditor-host' }, this.editorView, this.processingNotice());
+	}
+	renderEditor()
+	{
+		let className = 'jsoneditor-editor';
+		let rawVisible = this.state.rawVisible;
+		let treeVisible = this.state.treeVisible;
+		if (this.state.fullscreen)
+		{
+			className += ' jsoneditor-fullscreen';
+		}
+		if (this.plainTextMode())
+		{
+			className += ' jsoneditor-plain';
+			rawVisible = true;
+			treeVisible = false;
+		}
+		return e('div', { className: className, ref: element => { this.editor = element; }, onPasteCapture: event => this.paste(event), 'aria-busy': !!this.state.processing },
 			this.sharedToolbar(),
+			this.inputNotice(),
+			this.modeNotice(),
 			this.state.error && e('p', { className: 'jsoneditor-error', role: 'alert' }, 'Invalid JSON: ' + this.state.error + ' The tree shows the last valid JSON. Correct the raw text to resume editing.'),
 			e('div', { className: 'jsoneditor-panes', ref: element => { this.panes = element; } },
-				e('section', { style: this.state.rawVisible ? { flexGrow: this.state.treeVisible ? this.state.split : 1 } : {}, className: 'jsoneditor-pane' + (this.state.rawVisible ? '' : ' jsoneditor-pane-collapsed'), 'aria-label': 'Raw JSON' },
+				e('section', { style: rawVisible ? { flexGrow: treeVisible ? this.state.split : 1 } : {}, className: 'jsoneditor-pane' + (rawVisible ? '' : ' jsoneditor-pane-collapsed'), 'aria-label': 'Raw JSON' },
 					this.paneHeader('Raw JSON', 'rawVisible'),
-					e('div', { className: 'jsoneditor-raw-container', hidden: !this.state.rawVisible },
+					e('div', { className: 'jsoneditor-raw-container', hidden: !rawVisible },
 						this.hasRawFolds() && e('div', { className: 'jsoneditor-folded-raw', tabIndex: 0, 'aria-label': 'Folded JSON source. Double click or press Enter to expand and edit.', ref: element => { this.foldedRaw = element; }, onScroll: () => this.syncEditors('raw'), onDoubleClick: () => this.editRaw(), onKeyDown: event => { if (event.key === 'Enter' && event.target === event.currentTarget) this.editRaw(); } }, this.rawLines().map(item => e('div', { key: item.line, className: 'jsoneditor-code-line' }, e('span', { className: 'jsoneditor-fold-number' }, item.line + 1), item.range ? this.iconButton(item.closed ? 'caret-right' : 'caret-down', (item.closed ? 'Expand' : 'Collapse') + ' line ' + (item.line + 1), () => this.toggleRawFold(item.line)) : e('span', { className: 'jsoneditor-fold-space' }), e('code', {}, this.tokens(item.text).map(token => this.highlightToken(token)))))),
 						e('pre', { hidden: this.hasRawFolds(), className: 'jsoneditor-line-numbers', ref: element => { this.lineNumbers = element; } }, this.rawLines().map(item => e('div', { key: item.line }, e('span', { 'aria-hidden': true }, item.line + 1), item.range && this.iconButton('caret-down', 'Collapse line ' + (item.line + 1), () => this.toggleRawFold(item.line))))),
 						e('pre', { hidden: this.hasRawFolds(), className: 'jsoneditor-highlight', 'aria-hidden': true, ref: element => { this.rawHighlight = element; } },
-							this.tokens(this.state.raw).map(token => this.highlightToken(token)), '\n'),
-						e('textarea', { className: 'jsoneditor-raw', hidden: this.hasRawFolds(), value: this.state.raw, wrap: 'off', spellCheck: false, autoCapitalize: 'off', autoCorrect: 'off', 'aria-label': 'Raw JSON. Tab selects the next key or value; Shift+Tab selects the previous one. At either end, Tab leaves the editor.', 'aria-invalid': !!this.state.error, ref: element => { this.rawInput = element; }, onScroll: () => this.syncEditors('raw'), onKeyDown: event => this.rawKeyDown(event), onClick: event => { if (event.currentTarget.value === '{}') event.currentTarget.select(); }, onBlur: () => { if (!this.state.error) this.setState({ raw: JSON.stringify(this.state.data, null, 2) }); }, onChange: event => this.parse(event.target.value) }))),
-				this.state.rawVisible && this.state.treeVisible && e('div', { className: 'jsoneditor-divider', role: 'separator', tabIndex: 0, 'aria-label': 'Resize editor panes', 'aria-orientation': 'vertical', 'aria-valuemin': 25, 'aria-valuemax': 75, 'aria-valuenow': Math.round(this.state.split), onPointerDown: event => this.startResize(event), onPointerMove: event => this.resize(event), onPointerUp: () => { this.resizing = false; }, onLostPointerCapture: () => { this.resizing = false; }, onKeyDown: event => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); this.setState({ split: Math.max(25, Math.min(75, this.state.split + (event.key === 'ArrowLeft' ? -5 : 5))) }); } } } ),
-				e('section', { style: this.state.treeVisible ? { flexGrow: this.state.rawVisible ? 100 - this.state.split : 1 } : {}, className: 'jsoneditor-pane' + (this.state.treeVisible ? '' : ' jsoneditor-pane-collapsed'), 'aria-label': 'JSON tree' },
-					this.paneHeader('Tree editor', 'treeVisible'), e('div', { className: 'jsoneditor-tree', ref: element => { this.treePane = element; }, onScroll: () => this.syncEditors('tree'), hidden: !this.state.treeVisible, onKeyDown: event => this.moveRow(event) }, e('fieldset', { disabled: !!this.state.error, key: this.state.revision }, this.node(this.state.data, [], false))))),
-			e('div', { className: 'jsoneditor-status', role: 'status' }, e('span', {}, this.state.error ? 'Invalid JSON' : 'Valid JSON'), e('span', { className: 'jsoneditor-path' }, '$' + this.state.activePath.map(key => '[' + JSON.stringify(key) + ']').join('')), e('span', {}, this.state.searchMessage || '↑ / ↓  Navigate rows')));
+							this.sourceHighlight(), '\n'),
+						e('textarea', { className: 'jsoneditor-raw', readOnly: !!this.state.processing, hidden: this.hasRawFolds(), value: this.state.raw, wrap: 'off', spellCheck: false, autoCapitalize: 'off', autoCorrect: 'off', 'aria-label': 'Raw JSON. Tab selects the next key or value; Shift+Tab selects the previous one. At either end, Tab leaves the editor.', 'aria-invalid': !!this.state.error, ref: element => { this.rawInput = element; }, onScroll: () => this.syncEditors('raw'), onKeyDown: event => this.rawKeyDown(event), onClick: event => { if (event.currentTarget.value === '{}') event.currentTarget.select(); }, onBlur: () => this.formatRaw(), onChange: event => this.parse(event.target.value) }))),
+				rawVisible && treeVisible && e('div', { className: 'jsoneditor-divider', role: 'separator', tabIndex: 0, 'aria-label': 'Resize editor panes', 'aria-orientation': 'vertical', 'aria-valuemin': 25, 'aria-valuemax': 75, 'aria-valuenow': Math.round(this.state.split), onPointerDown: event => this.startResize(event), onPointerMove: event => this.resize(event), onPointerUp: () => { this.resizing = false; }, onLostPointerCapture: () => { this.resizing = false; }, onKeyDown: event => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); this.setState({ split: Math.max(25, Math.min(75, this.state.split + (event.key === 'ArrowLeft' ? -5 : 5))) }); } } } ),
+				e('section', { style: treeVisible ? { flexGrow: rawVisible ? 100 - this.state.split : 1 } : {}, className: 'jsoneditor-pane' + (treeVisible ? '' : ' jsoneditor-pane-collapsed'), 'aria-label': 'JSON tree' },
+					this.paneHeader('Tree editor', 'treeVisible'), e('div', { className: 'jsoneditor-tree', ref: element => { this.treePane = element; }, onScroll: () => this.syncEditors('tree'), hidden: !treeVisible, onKeyDown: event => this.moveRow(event) }, e('fieldset', { disabled: !!this.state.error, key: this.state.revision }, this.treeContent())))),
+			e('div', { className: 'jsoneditor-status', role: 'status' }, e('span', {}, this.validationStatus()), e('span', { className: 'jsoneditor-path' }, '$' + this.state.activePath.map(key => '[' + JSON.stringify(key) + ']').join('')), e('span', {}, this.state.searchMessage || '↑ / ↓  Navigate rows')));
 	}
 }

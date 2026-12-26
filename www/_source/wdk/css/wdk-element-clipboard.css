@@ -1,0 +1,56 @@
+.wdk-clipboard-control
+{
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.wdk-clipboard-control > input,
+.wdk-clipboard-control > textarea
+{
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.wdk-clipboard-control > .wdk-clipboard
+{
+	flex: 0 0 auto;
+}
+
+.wdk-clipboard-control > .wdk-clipboard > .wdk-clipboard-status
+{
+	left: auto;
+	right: 0;
+}
+
+.wdk-clipboard {
+	position: relative;
+	display: inline-block;
+}
+
+.wdk-clipboard-status {
+	position: absolute;
+	bottom: calc(100% + 6px);
+	left: 0;
+	z-index: 10000;
+	width: max-content;
+	max-width: min(280px, calc(100vw - 24px));
+	box-sizing: border-box;
+	padding: 6px 10px;
+	border-radius: 4px;
+	background: #333;
+	color: #fff;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+	font-size: 13px;
+	font-weight: normal;
+	line-height: 1.4;
+	text-align: left;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	pointer-events: none;
+}
+
+.wdk-clipboard-status:empty {
+	opacity: 0;
+	padding: 0;
+}

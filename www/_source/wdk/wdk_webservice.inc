@@ -312,58 +312,59 @@
 				);
 		
 		
-			// Determine default access code, if 'accesscodes' has not been explicitly set to false.
-			$arrayAccessCodes = $this->GetConfig("accesscodes");
-			if (!is_array($arrayAccessCodes))
+			// Web services are protected unless explicitly configured as public.
+			$strAccess = $this->GetConfig('access');
+			if ($strAccess == '')
 			{
-				if ($arrayAccessCodes !== false)
+				$strAccess = 'protected';
+			}
+			$this->m_arrayConfig['access'] = $strAccess;
+
+			$bAccessCodeMatch = false;
+			if ($strAccess != 'public')
+			{
+				$arrayAccessCodes = $this->GetConfig('accesscodes');
+				if (!is_array($arrayAccessCodes))
 				{
+					$arrayAccessCodes = array();
 					$strDefaultAccessCode = $this->GetWebserviceAccessCode($strName);
 					if ($strDefaultAccessCode != '')
 					{
-						$this->m_arrayConfig['accesscodes'] = array($strDefaultAccessCode);
+						$arrayAccessCodes[] = $strDefaultAccessCode;
 					}
+					$this->m_arrayConfig['accesscodes'] = $arrayAccessCodes;
 				}
-			}
-		
-						
-			// Check Access Codes
-			$bAccessCodeMatch = false;	
-			if (is_array($arrayAccessCodes))
-			{
-				if (ArrayCount($arrayAccessCodes) > 0)
+
+				$this->Trace("An Access Code is required to use this web service.");
+				$strAccessCodeParam = $this->GetParam("accesscode");
+				if ($strAccessCodeParam == "")
 				{
-					$this->Trace("An Access Code is required to use this web service.");
-					$strAccessCodeParam = $this->GetParam("accesscode");
-					if ($strAccessCodeParam == "")
+					$this->SetError("ACCESSCODE_REQUIRED");
+				}
+				else
+				{
+					foreach ($arrayAccessCodes as $strAccessCode)
 					{
-						$this->SetError("ACCESSCODE_REQUIRED");
-					}
-					else
-					{
-						foreach ($arrayAccessCodes as $strAccessCode)
+						if ($strAccessCode != '')
 						{
-							if ($strAccessCode != '')
+							if ($strAccessCode == $strAccessCodeParam)
 							{
-								if ($strAccessCode == $strAccessCodeParam)
-								{ 
-									$bAccessCodeMatch = true;
-									break;
-								}
+								$bAccessCodeMatch = true;
+								break;
 							}
 						}
-						if ($bAccessCodeMatch == false)
-						{
-							$this->SystemEvent(
-								"ERROR",
-								"ACCESSCODE_INVALID",
-								"Invalid access code has been used to call this web service");
-							$this->SetError("ACCESSCODE_INVALID");
-						}
+					}
+					if ($bAccessCodeMatch == false)
+					{
+						$this->SystemEvent(
+							"ERROR",
+							"ACCESSCODE_INVALID",
+							"Invalid access code has been used to call this web service");
+						$this->SetError("ACCESSCODE_INVALID");
 					}
 				}
 			}
-			
+
 			// ACCESS CODE SECURITY CONTRAINT
 			
 			// Ignore contraints within the local IP stack and access logs

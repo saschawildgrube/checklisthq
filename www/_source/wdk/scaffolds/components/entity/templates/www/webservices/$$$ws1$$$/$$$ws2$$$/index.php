@@ -37,10 +37,10 @@
 		A client must provide one out of many defined access codes.
 		By default the access code is defined by the default webservice access
 		code stored in the environment config file.
-		If you do not want the default behaviour, set the value to false in order to
-		go without protection or set an array of allowed access codes explicitly.
+		Configure access codes through env.cfg. Access defaults to protected.
+		Set access to public only when no access code should be required.
 	*/
-	//$arrayConfig['accesscodes'] = false;
+	//$arrayConfig['access'] = "public";
 	
 	/*
 		You can specify a load tolerance for every single command of a web service.

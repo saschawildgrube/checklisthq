@@ -28,7 +28,13 @@
 			$this->Trace("TestCase_XML Check");
 	
 			$this->Trace("URL: ".$strURL);
-			$strOutput = HttpRequest($strURL,array(),"get",20);
+			$strOutput = HttpRequest(
+				array
+				(
+					"url" => $strURL,
+					"timeout" => 20,
+					"verifytls" => true
+				));
 			
 			$this->Trace($strOutput);
 			

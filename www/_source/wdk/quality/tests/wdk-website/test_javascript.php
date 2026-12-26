@@ -19,12 +19,12 @@
 		{
 			parent::OnTest();
 
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-javascript";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-javascript";
 
 			$this->TestCase_CheckURL(
 				$strURL,
 				array(
-					'<script src="http://'.GetRootURL().'quality/testwebsite/js/test1.js"></script>',
+					'<script src="https://'.GetRootURL().'quality/testwebsite/js/test1.js"></script>',
 					'<script>// Java Script Test 2</script>',
 					'<script>// Java Script Test 3</script>',
 					'<script>// Java Script Test 4</script>',

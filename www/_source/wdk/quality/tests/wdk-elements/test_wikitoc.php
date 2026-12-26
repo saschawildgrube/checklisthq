@@ -73,7 +73,7 @@
 <div id="header21"></div>
 <h2>Header 2.1</h2>
 ';
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-element-wiki-toc1";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-element-wiki-toc1";
 			$this->TestCase_WikiElement(
 				$strURL,
 				$strExpected);
@@ -115,7 +115,7 @@
 <div id="header122"></div>
 <h3>Header 1.2.2</h3>
 ';
-			$strURL = "http://".GetRootURL()."quality/testwebsite/?content=test-element-wiki-toc2";
+			$strURL = "https://".GetRootURL()."quality/testwebsite/?content=test-element-wiki-toc2";
 			$this->TestCase_WikiElement(
 				$strURL,
 				$strExpected);

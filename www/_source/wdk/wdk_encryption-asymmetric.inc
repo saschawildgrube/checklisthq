@@ -55,6 +55,8 @@
 		private $m_strEnginePath;
 		private $m_strWorkingDir;
 		private $m_strRandomSeedFileOption;
+		private $m_strVersion = "";
+		private $m_arrayOperationHomes = array();
 				
 		function __construct(
 			$strEnginePath,
@@ -82,47 +84,58 @@
 			}
 			
 			
-			$arrayResult = array();
-			$bResult = ShellExecute(
-				$this->m_strEnginePath,
-				array(
-					"--help",
-					$this->m_strRandomSeedFileOption),
-				array(),
-				"",
-				$arrayResult);
-			if ($bResult == false)
+			return $this->GPG_DetectVersion();
+		}
+
+		protected
+		function GPG_DetectVersion()
+		{
+			if ($this->m_strVersion != "")
 			{
-				$this->Trace("SelfTest: ShellExecute returned false.");
-				return false;	
+				return true;
 			}
-			$bSupportedVersion = false;
-			
-			$arrayVersions = array(
-				"gpg (GnuPG) 1.4.2",
-				"gpg (GnuPG) 1.4.5",
-				"gpg (GnuPG) 1.4.10",
-				"gpg (GnuPG) 2.0.4-svn0");
-			
-			
-			
-			foreach ($arrayVersions as $strVersion)
+			$arrayResult = ProcessExecute(
+				array
+				(
+					"command" => $this->m_strEnginePath,
+					"params" => array("--version"),
+					"env" => array("GNUPGHOME" => $this->m_strWorkingDir)
+				)
+			);
+			$bResult = ($arrayResult !== false);
+			if (!$bResult)
 			{
-				if (FindString($arrayResult["stdout"],$strVersion) != -1)
-				{
-					$bSupportedVersion = true;
-				}				
-			}	
-				
-			if ($bSupportedVersion == false)
-			{
-				$this->Trace("SelfTest: gpg version could not be determined.");
+				$this->Trace("GPG_DetectVersion: process execution failed.");
 				return false;
 			}
-			return true;	
+			if ($arrayResult["return"] !== 0)
+			{
+				$this->Trace("GPG_DetectVersion: nonzero exit code.");
+				return false;
+			}
+			if (!$this->GPG_ParseVersion($arrayResult["stdout"], $this->m_strVersion))
+			{
+				$this->Trace("GPG_DetectVersion: invalid version response.");
+				return false;
+			}
+			$this->Trace("GnuPG ".$this->m_strVersion." detected.");
+			return true;
 		}
-		
-		
+
+		protected
+		function GPG_ParseVersion($strOutput, &$strVersion)
+		{
+			$strVersion = "";
+			$arrayMatches = array();
+			// Distribution suffixes and patch releases must not require a code update.
+			if (preg_match('/^gpg \(GnuPG[^)\r\n]*\) ([0-9]+\.[0-9]+(?:\.[0-9]+)?)(?=[^0-9.]|$)/m', $strOutput, $arrayMatches) !== 1)
+			{
+				return false;
+			}
+			$strVersion = $arrayMatches[1];
+			return true;
+		}
+
 		function CreateKeyPair(
 			$strRealName,
 			$strComment,
@@ -131,6 +144,16 @@
 			&$strPrivateKey,
 			&$strPublicKey)
 		{
+			if (!$this->GPG_DetectVersion())
+			{
+				return false;
+			}
+			if (version_compare($this->m_strVersion, "2.1", ">="))
+			{
+				return $this->GPG_ModernCreateKeyPair(
+					$strRealName, $strComment, $strEmail, $strPassword,
+					$strPrivateKey, $strPublicKey);
+			}
 			$strFileNameCore = MakeNumericToken(10);
 		
 			$strKeyID = "";
@@ -183,6 +206,14 @@
 			$strPublicKey,
 			&$strEncryptedPayload)
 		{
+			if (!$this->GPG_DetectVersion())
+			{
+				return false;
+			}
+			if (version_compare($this->m_strVersion, "2.1", ">="))
+			{
+				return $this->GPG_ModernCrypt(false, $strPayload, $strPublicKey, NULL, $strEncryptedPayload);
+			}
 			$strFileNameCore = MakeNumericToken(10);
 			$strPublicKeyID = "";
 			$bResult = $this->GPG_ImportKey(
@@ -191,6 +222,7 @@
 				$strPublicKeyID);
 			if ($bResult != true)
 			{
+				$this->GPG_DeleteFiles($strFileNameCore);
 				$this->Trace("Encrypt: GPG_ImportKey returned false.");
 				return false;	
 			}
@@ -221,6 +253,14 @@
 		{
 			$strPayload = "";
 			
+			if (!$this->GPG_DetectVersion())
+			{
+				return false;
+			}
+			if (version_compare($this->m_strVersion, "2.1", ">="))
+			{
+				return $this->GPG_ModernCrypt(true, $strEncryptedPayload, $strPrivateKey, $strPassword, $strPayload);
+			}
 			$strFileNameCore = MakeNumericToken(10);
 			$strPrivateKeyID = "";
 			
@@ -256,36 +296,419 @@
 			return true;	
 		}
 			
+		protected
+		function GPG_CreateOperationHome(&$strHome)
+		{
+			$strHome = "";
+			$strBase = realpath($this->m_strWorkingDir);
+			if ($strBase === false)
+			{
+				return false;
+			}
+			for ($nAttempt = 0; $nAttempt < 3; $nAttempt++)
+			{
+				$strCandidate = rtrim($strBase, "/")."/wdk-gpg-".MakeNumericToken(20);
+				$ea = new CErrorAmnesty();
+				$ea->Start();
+				$bCreated = mkdir($strCandidate, 0700);
+				$ea->End();
+				if ($bCreated)
+				{
+					$strHome = $strCandidate;
+					$this->m_arrayOperationHomes[$strHome] = true;
+					return true;
+				}
+			}
+			$this->Trace("GPG: cannot create a private operation directory.");
+			return false;
+		}
+
+		private
+		function GPG_RemoveOperationTree($strDirectory)
+		{
+			$arrayEntries = ReadDirectory($strDirectory."/");
+			if (!is_array($arrayEntries))
+			{
+				return false;
+			}
+			$bResult = true;
+			foreach ($arrayEntries as $strName)
+			{
+				$strPath = $strDirectory."/".rtrim($strName, "/");
+				if (is_link($strPath))
+				{
+					if (!DeleteFile($strPath))
+					{
+						$bResult = false;
+					}
+				}
+				else
+				{
+					if (IsDirectory($strPath."/"))
+					{
+						if (!$this->GPG_RemoveOperationTree($strPath))
+						{
+							$bResult = false;
+						}
+					}
+					else
+					{
+						// GnuPG homes can contain sockets as well as regular files.
+						if (!DeleteFile($strPath))
+						{
+							$bResult = false;
+						}
+					}
+				}
+			}
+			if (!rmdir($strDirectory))
+			{
+				$bResult = false;
+			}
+			return $bResult;
+		}
+
+		protected
+		function GPG_DeleteOperationHome($strHome)
+		{
+			// Only remove directories atomically created by this engine instance.
+			if (!isset($this->m_arrayOperationHomes[$strHome]))
+			{
+				return false;
+			}
+			// GnuPG backend services terminate when their ephemeral home disappears.
+			$bResult = $this->GPG_RemoveOperationTree($strHome);
+			if ($bResult)
+			{
+				unset($this->m_arrayOperationHomes[$strHome]);
+			}
+			else
+			{
+				$this->Trace("GPG: private operation directory cleanup failed.");
+			}
+			return $bResult;
+		}
+
+		protected
+		function GPG_ModernRun(
+			$strHome,
+			$arrayParams,
+			$strInput,
+			$strPassword,
+			$bStatusOnStdout,
+			&$arrayResult)
+		{
+			$arrayArguments = array
+			(
+				"--no-options",
+				"--homedir", $strHome,
+				"--batch",
+				"--no-tty",
+				"--pinentry-mode", "loopback",
+				"--status-fd"
+			);
+			if ($bStatusOnStdout)
+			{
+				$arrayArguments[] = "1";
+			}
+			else
+			{
+				$arrayArguments[] = "2";
+			}
+			$arrayInput = array();
+			if ($strPassword !== NULL)
+			{
+				if (!is_string($strPassword))
+				{
+					return false;
+				}
+				if (strpbrk($strPassword, "\r\n\0") !== false)
+				{
+					return false;
+				}
+				$arrayArguments[] = "--passphrase-fd";
+				$arrayArguments[] = "3";
+				$arrayInput[3] = $strPassword."\n";
+			}
+			foreach ($arrayParams as $strParam)
+			{
+				$arrayArguments[] = $strParam;
+			}
+			$arrayResult = ProcessExecute(
+				array
+				(
+					"command" => $this->m_strEnginePath,
+					"params" => $arrayArguments,
+					"env" => array("GNUPGHOME" => $strHome),
+					"stdin" => $strInput,
+					"extrainput" => $arrayInput
+				)
+			);
+			$bResult = ($arrayResult !== false);
+			if (!$bResult)
+			{
+				$this->Trace("GPG: process transport failed.");
+				return false;
+			}
+			$this->Trace("GPG: exit code ".$arrayResult["return"]);
+			// Only fixed status names are traced, never raw output or status arguments.
+			foreach (array("BAD_PASSPHRASE", "DECRYPTION_FAILED", "NO_SECKEY", "NODATA", "FAILURE", "ERROR") as $strStatus)
+			{
+				if (preg_match('/^\[GNUPG:\] '.$strStatus.'(?: |$)/m', $arrayResult["stderr"]) === 1)
+				{
+					$this->Trace("GPG: ".$strStatus);
+				}
+			}
+			return $arrayResult["return"] === 0;
+		}
+
+		protected
+		function GPG_StatusFingerprint($strStatus, $strOperation, &$strFingerprint)
+		{
+			$strFingerprint = "";
+			if ($strOperation == "KEY_CREATED")
+			{
+				$strPattern = '/^\[GNUPG:\] KEY_CREATED [BPS] ([0-9A-F]{40}|[0-9A-F]{64})(?:[ \r\n]|$)/m';
+			}
+			elseif ($strOperation == "IMPORT_OK")
+			{
+				$strPattern = '/^\[GNUPG:\] IMPORT_OK [0-9]+ ([0-9A-F]{40}|[0-9A-F]{64})(?:[ \r\n]|$)/m';
+			}
+			else
+			{
+				return false;
+			}
+			$arrayMatches = array();
+			if (preg_match($strPattern, $strStatus, $arrayMatches) !== 1)
+			{
+				return false;
+			}
+			$strFingerprint = $arrayMatches[1];
+			return true;
+		}
+
+		protected
+		function GPG_ModernCreateKeyPair(
+			$strRealName,
+			$strComment,
+			$strEmail,
+			$strPassword,
+			&$strPrivateKey,
+			&$strPublicKey)
+		{
+			$strPrivateKey = "";
+			$strPublicKey = "";
+			if (!is_string($strPassword))
+			{
+				return false;
+			}
+			if ($strPassword == "")
+			{
+				return false;
+			}
+			if (strpbrk($strPassword, "\r\n\0") !== false)
+			{
+				return false;
+			}
+			// Reuse the legacy key parameters, but carry the passphrase separately.
+			if (!$this->GPG_MakeUnattendedKeyGenInput($strRealName, $strComment, $strEmail, "", $strInput))
+			{
+				return false;
+			}
+			if (StringLength($strRealName) < 5)
+			{
+				return false;
+			}
+			if ($strEmail != "")
+			{
+				if (!IsValidEmail($strEmail))
+				{
+					return false;
+				}
+			}
+			$strInput = preg_replace('/^Passphrase: \n/m', "", $strInput);
+			if (!$this->GPG_CreateOperationHome($strHome))
+			{
+				return false;
+			}
+			$strPrivate = "";
+			$strPublic = "";
+			$bResult = $this->GPG_ModernRun(
+				$strHome, array("--generate-key"), $strInput, $strPassword, true, $arrayResult);
+			if ($bResult)
+			{
+				$bResult = $this->GPG_StatusFingerprint($arrayResult["stdout"], "KEY_CREATED", $strFingerprint);
+				if (!$bResult)
+				{
+					$this->Trace("GPG: KEY_CREATED fingerprint missing.");
+				}
+			}
+			if ($bResult)
+			{
+				$bResult = $this->GPG_ModernRun(
+					$strHome, array("--armor", "--export-secret-keys", $strFingerprint),
+					"", $strPassword, false, $arrayResult);
+				if ($bResult)
+				{
+					$strPrivate = $arrayResult["stdout"];
+					$bResult = $this->GPG_IsValidPrivateKey($strPrivate);
+				}
+			}
+			if ($bResult)
+			{
+				$bResult = $this->GPG_ModernRun(
+					$strHome, array("--armor", "--export", $strFingerprint),
+					"", NULL, false, $arrayResult);
+				if ($bResult)
+				{
+					$strPublic = $arrayResult["stdout"];
+					$bResult = $this->GPG_IsValidPublicKey($strPublic);
+				}
+			}
+			if (!$this->GPG_DeleteOperationHome($strHome))
+			{
+				$bResult = false;
+			}
+			if (!$bResult)
+			{
+				return false;
+			}
+			$strPrivateKey = $strPrivate;
+			$strPublicKey = $strPublic;
+			return true;
+		}
+
+		protected
+		function GPG_ModernCrypt($bDecrypt, $strInput, $strKey, $strPassword, &$strOutput)
+		{
+			$strOutput = "";
+			if (!is_string($strInput))
+			{
+				return false;
+			}
+			if (!is_string($strKey))
+			{
+				return false;
+			}
+			if ($bDecrypt)
+			{
+				if (!is_string($strPassword))
+				{
+					return false;
+				}
+				if (strpbrk($strPassword, "\r\n\0") !== false)
+				{
+					return false;
+				}
+				if (!IsStringUTF8($strPassword))
+				{
+					$strPassword = StringEncodeUTF8($strPassword);
+				}
+			}
+			else
+			{
+				if (!IsStringUTF8($strInput))
+				{
+					$strInput = StringEncodeUTF8($strInput);
+				}
+				// Retain the former echo newline and decryption trimming contract.
+				$strInput .= "\n";
+			}
+			if (!$this->GPG_CreateOperationHome($strHome))
+			{
+				return false;
+			}
+			$bResult = $this->GPG_ModernRun(
+				$strHome, array("--import"), $strKey, $strPassword, true, $arrayResult);
+			if ($bResult)
+			{
+				$bResult = $this->GPG_StatusFingerprint($arrayResult["stdout"], "IMPORT_OK", $strFingerprint);
+				if (!$bResult)
+				{
+					$this->Trace("GPG: IMPORT_OK fingerprint missing.");
+				}
+			}
+			if ($bResult)
+			{
+				$arrayParams = array("--decrypt");
+				if (!$bDecrypt)
+				{
+					$arrayParams = array
+					(
+						"--armor", "--trust-model", "always",
+						"--recipient", $strFingerprint, "--encrypt"
+					);
+				}
+				$bResult = $this->GPG_ModernRun(
+					$strHome, $arrayParams, $strInput, $strPassword, false, $arrayResult);
+			}
+			$strResult = "";
+			if ($bResult)
+			{
+				if ($bDecrypt)
+				{
+					$bResult = preg_match('/^\[GNUPG:\] DECRYPTION_OKAY\r?$/m', $arrayResult["stderr"]) === 1;
+					$strResult = chop($arrayResult["stdout"], "\n\r\0");
+					if ($strResult == "")
+					{
+						$bResult = false;
+					}
+				}
+				else
+				{
+					$strResult = $arrayResult["stdout"];
+					$bResult = $this->GPG_IsValidMessage($strResult);
+				}
+			}
+			if (!$this->GPG_DeleteOperationHome($strHome))
+			{
+				$bResult = false;
+			}
+			if (!$bResult)
+			{
+				return false;
+			}
+			$strOutput = $strResult;
+			return true;
+		}
+
 		function GPG_ShellExecute(
 			$arrayParams,
 			$strStdin,
 			&$arrayResult)
 		{
-			
-			$this->Trace("GPG_ShellExecute");
-			foreach ($arrayParams as $strParam) 
+			return $this->GPG_ProcessExecute($arrayParams, $strStdin, $arrayResult, array());
+		}
+
+		protected
+		function GPG_ProcessExecute(
+			$arrayParams,
+			$strStdin,
+			&$arrayResult,
+			$arrayExtraInput)
+		{
+			$arrayResult = ProcessExecute(
+				array
+				(
+					"command" => $this->m_strEnginePath,
+					"params" => $arrayParams,
+					"env" => array("GNUPGHOME" => $this->m_strWorkingDir),
+					"stdin" => $strStdin,
+					"extrainput" => $arrayExtraInput
+				)
+			);
+			$bResult = ($arrayResult !== false);
+			$this->Trace("GPG_ProcessExecute: process completed: ".RenderBool($bResult));
+			if (!$bResult)
 			{
-				$this->Trace("GPG_ShellExecute: param: ".$strParam);	
+				return false;
 			}
-			
-			$arrayResult = array();
-			$bResult = ShellExecute(
-				$this->m_strEnginePath,
-				$arrayParams,
-				array("GNUPGHOME" => $this->m_strWorkingDir), 
-				$strStdin,
-				$arrayResult);
-		
-			$this->Trace("GPG_ShellExecute: Command:");
-			$this->Trace($arrayResult["command"]);
-			$this->Trace("GPG_ShellExecute: Result:");
-			$this->Trace(RenderBool($bResult));
-			$this->Trace("GPG_ShellExecute: stdout:");
-			$this->Trace($arrayResult["stdout"]);
-			$this->Trace("GPG_ShellExecute: stderr:");
-			$this->Trace($arrayResult["stderr"]);
-				
-			return $bResult;
+			$this->Trace("GPG_ProcessExecute: exit code: ".$arrayResult["return"]);
+			if ($arrayResult["return"] !== 0)
+			{
+				return false;
+			}
+			return true;
 		}
 
 		protected
@@ -365,7 +788,7 @@
 			{
 				if (!IsValidEmail($strEmail))
 				{
-					$this->Trace("GPG_CreateKeyPair: invalid email: \"$strEmail\"");
+					$this->Trace("GPG_CreateKeyPair: invalid email.");
 					return false;	
 				}	
 			}
@@ -375,18 +798,17 @@
 				return false;	
 			}
 			
-			$strFilePath = "";
+			$strInput = "";
 			
-			$bResult = $this->GPG_MakeUnattendedKeyGenFile(
-				$strFileNameCore,
+			$bResult = $this->GPG_MakeUnattendedKeyGenInput(
 				$strRealName,
 				$strComment,
 				$strEmail,
 				$strPassword,
-				$strFilePath);
+				$strInput);
 			if ($bResult != true)
 			{
-				$this->Trace("GPG_CreateKeyPair: GPG_MakeUnattendedKeyGenFile returned false");
+				$this->Trace("GPG_CreateKeyPair: GPG_MakeUnattendedKeyGenInput returned false");
 				return false;	
 			}
 			
@@ -403,14 +825,11 @@
 					$this->GPG_MakeFilePathPrivateKeyRing($strFileNameCore),
 					"--trustdb",
 					$this->GPG_MakeFilePathTrustDB($strFileNameCore),
-					"--gen-key",
-					$strFilePath
+					"--gen-key"
 					),
-				"",
+				$strInput,
 				$arrayResult);
 
-			DeleteFile($strFilePath,true);
-				
 			if ($bResult == false)
 			{
 				$this->Trace("GPG_CreateKeyPair: GPG_ShellExecute returned false.");
@@ -427,7 +846,7 @@
 			}
 			
 			$strKeyID = StringSection($strOutput,$nPos+9,8);
-			$this->Trace("GPG_CreateKeyPair: Key ID: \"$strKeyID\""); 
+			$this->Trace("GPG_CreateKeyPair: key ID extracted."); 
 			
 			if ($this->GPG_CheckKeyID($strKeyID) != true)
 			{
@@ -541,36 +960,6 @@
 				$strKey,
 				&$strKeyID)
 		{
-			$strFilePath = $this->GPG_MakeFilePathImport($strFileNameCore);
-			
-			$this->Trace("GPG_ImportKey: GPG_MakeFilePathImport returned: $strFilePath");
-			
-			$strCommand = "";
-			$strCommand .= "cat >$strFilePath <<EOF\n"; 
-     		$strCommand .= "$strKey\n" ;
-			$strCommand .= "EOF\n" ;
-			
-			$bResult = ShellExecute(
-				$strCommand,
-				array(),
-				array(), 
-				"",
-				$arrayResult);
-				
-			$this->Trace($arrayResult);
-				
-			if ($bResult != true)
-			{
-				$this->Trace("GPG_ImportKey: ShellExecute (cat) returned false.");
-				return false;	
-			}
-			if(!IsFile($strFilePath,true))
-			{
-				$this->Trace("GPG_ImportKey: \"$strFilePath\" is not a file.");
-				return false;			
-			}
-
-
 			$bResult = $this->GPG_ShellExecute(
 				array(
 					"--batch",
@@ -582,14 +971,11 @@
 					$this->GPG_MakeFilePathPrivateKeyRing($strFileNameCore),
 					"--trustdb",
 					$this->GPG_MakeFilePathTrustDB($strFileNameCore),
-					"--import",
-					$strFilePath
+					"--import"
 					),
-				"",	
+				$strKey,
 				$arrayResult);
-				
-			DeleteFile($strFilePath,true);
-		
+
 			if ($bResult != true)
 			{
 				$this->Trace("GPG_ImportKey: ShellExecute returned false.");
@@ -607,7 +993,7 @@
 			
 			$strKeyIDTemp = StringSection($strOutput,$nPos+9,8);
 			
-			$this->Trace("GPG_ImportKey: Key ID: \"$strKeyIDTemp\"");
+			$this->Trace("GPG_ImportKey: key ID extracted.");
 			if ($this->GPG_CheckKeyID($strKeyIDTemp) != true)
 			{
 				$this->Trace("GPG_ImportKey: Invalid key id.");	
@@ -622,96 +1008,39 @@
 		
 		
 		protected
-		function GPG_MakeUnattendedKeyGenFile(
-			$strFileName,
+		function GPG_MakeUnattendedKeyGenInput(
 			$strRealName,
 			$strComment,
 			$strEmail,
 			$strPassword,
-			&$strFilePath)
+			&$strInput)
 		{
-			$strFilePath = $this->GPG_MakeFilePathUnattendedKeyGenConfig($strFileName);
-			
-			$this->Trace("GPG_MakeUnattendedKeyGenFile: GPG_MakeFilePathUnattendedKeyGenConfig returned: $strFilePath");
-			
-			$strCommand = "";
-			$strCommand .="cat >$strFilePath <<EOF\n"; 
-     		$strCommand .="%"."ech"."o Generating a key\n" ;  // to avoid deprecation error due to str_f_time patterns
-     		$strCommand .="Key-Type: DSA\n" ;
-     		$strCommand .="Key-Length: 1024\n"; 
-     		$strCommand .="Subkey-Type: ELG-E\n"; 
-     		$strCommand .="Subkey-Length: 1024\n" ;
-     		$strCommand .="Name-Real: $strRealName\n";
-     		if ($strComment!="") 
-     		{
-     			$strCommand .="Name-Comment: $strComment\n" ;
-     		}
-     		$strCommand .="Name-Email: $strEmail\n" ;
-     		$strCommand .="Expire-Date: 0\n" ;
-     		$strCommand .="Passphrase: $strPassword\n";
-     		$strCommand .="%commit\n";
-			$strCommand .="EOF\n" ;
-			
-			$bResult = ShellExecute(
-				$strCommand,
-				array(),
-				array(), 
-				"",
-				$arrayResult);
-				
-			$this->Trace($arrayResult);
-				
-			if ($bResult != true)
+			$strInput = "";
+			foreach (array($strRealName, $strComment, $strEmail, $strPassword) as $strValue)
 			{
-				$this->Trace("GPG_MakeUnattendedKeyGenFile: ShellExecute (cat) returned false.");
-				return false;	
+				if (!is_string($strValue))
+				{
+					return false;
+				}
+				if (strpbrk($strValue, "\r\n\0") !== false)
+				{
+					return false;
+				}
 			}
-			if(!IsFile($strFilePath,true))
+			// Preserve legacy key parameters. The batch input pipe is also the
+			// legacy GnuPG key-generation passphrase channel; never write it to disk.
+			$strInput = "Key-Type: DSA\nKey-Length: 1024\n";
+			$strInput .= "Subkey-Type: ELG-E\nSubkey-Length: 1024\n";
+			$strInput .= "Name-Real: ".$strRealName."\n";
+			if ($strComment != "")
 			{
-				$this->Trace("GPG_MakeUnattendedKeyGenFile: \"$strFilePath\" is not a file.");
-				return false;			
+				$strInput .= "Name-Comment: ".$strComment."\n";
 			}
-			return true;		
+			$strInput .= "Name-Email: ".$strEmail."\nExpire-Date: 0\n";
+			$strInput .= "Passphrase: ".$strPassword."\n%commit\n";
+			return true;
 		}
 
-		protected
-		function GPG_MakeMessageFile(
-			$strFileName,
-			$strEncryptedPayload,
-			&$strFilePath)
-		{
-			$strFilePath = $this->GPG_MakeFilePathMessage($strFileName);
-			
-			$this->Trace("GPG_MakeMessageFile: GPG_MakeFilePathMessage returned: $strFilePath");
-			
-			$strCommand = "";
-			$strCommand .="cat >$strFilePath <<EOF\n"; 
-     		$strCommand .= $strEncryptedPayload."\n" ;
-			$strCommand .="EOF\n" ;
-			
-			$bResult = ShellExecute(
-				$strCommand,
-				array(),
-				array(), 
-				"",
-				$arrayResult);
-				
-			$this->Trace($arrayResult);
-				
-			if ($bResult != true)
-			{
-				$this->Trace("GPG_MakeMessageFile: ShellExecute (cat) returned false.");
-				return false;	
-			}
-			if(!IsFile($strFilePath,true))
-			{
-				$this->Trace("GPG_MakeMessageFile: \"$strFilePath\" is not a file.");
-				return false;			
-			}
-			return true;		
-		}
-	
-	
 		protected
 		function GPG_Encrypt(
 			$strFileNameCore,
@@ -720,12 +1049,12 @@
 			&$strEncryptedPayload)
 		{
 
-			$arrayResult = array();
-			//$strPayload = escapeshellarg(chop($strPayload));
-			//$strPayload = escapeshellarg($strPayload);
-			$strPayload = ShellEscapeArgumentString($strPayload);
-			$bResult = ShellExecute(
-				"ech"."o $strPayload| ".$this->m_strEnginePath,
+			// Preserve the encoding conversion previously performed by ShellEscapeArgumentString.
+			if (!IsStringUTF8($strPayload))
+			{
+				$strPayload = StringEncodeUTF8($strPayload);
+			}
+			$bResult = $this->GPG_ShellExecute(
 				array(
 					"--batch",
 					"--armor",
@@ -742,20 +1071,9 @@
 					$strPublicKeyUserID,
 					"--encrypt"
 					),
-				array("GNUPGHOME" => $this->m_strWorkingDir), 
-				"",
+				$strPayload."\n",
 				$arrayResult);
 
-			$this->Trace("ShellExecute: Command:");
-			$this->Trace($arrayResult["command"]);
-			$this->Trace("ShellExecute: Result:");
-			$this->Trace(RenderBool($bResult));
-			$this->Trace("ShellExecute: stdout:");
-			$this->Trace($arrayResult["stdout"]);
-			$this->Trace("ShellExecute: stderr:");
-			$this->Trace($arrayResult["stderr"]);
-
-				
 			if ($bResult != true)
 			{
 				$this->Trace("GPG_Encrypt: ShellExecute returned false.");
@@ -785,48 +1103,39 @@
 			&$strPayload)
 		{
 			
-			$this->GPG_MakeMessageFile(
-				$strFileNameCore,
-				$strEncryptedPayload,
-				$strFilePath);
-			
-			$arrayResult = array();
-			
-			//$strPassword = escapeshellarg($strPassword);
-			$strPassword = ShellEscapeArgumentString($strPassword);
-
-			$bResult = ShellExecute(
-				"ech"."o $strPassword|".$this->m_strEnginePath,
+			if (!is_string($strPassword))
+			{
+				return false;
+			}
+			if (strpbrk($strPassword, "\r\n\0") !== false)
+			{
+				return false;
+			}
+			// Preserve the encoding conversion used by the former shell wrapper.
+			if (!IsStringUTF8($strPassword))
+			{
+				$strPassword = StringEncodeUTF8($strPassword);
+			}
+			$bResult = $this->GPG_ProcessExecute(
 				array(
 					"--batch",
 					"--no-default-keyring",
 					$this->m_strRandomSeedFileOption,
 					"--quiet",
-					"--passphrase-fd 0",
+					"--passphrase-fd",
+					"3",
 					"--keyring",
 					$this->GPG_MakeFilePathPublicKeyRing($strFileNameCore),
 					"--secret-keyring",
 					$this->GPG_MakeFilePathPrivateKeyRing($strFileNameCore),
 					"--trustdb",
 					$this->GPG_MakeFilePathTrustDB($strFileNameCore),
-					"--decrypt",
-					$strFilePath
+					"--decrypt"
 					),
-				array("GNUPGHOME" => $this->m_strWorkingDir), 
-				"",
-				$arrayResult);
+				$strEncryptedPayload,
+				$arrayResult,
+				array(3 => $strPassword."\n"));
 
-			$this->Trace("ShellExecute: Command:");
-			$this->Trace($arrayResult["command"]);
-			$this->Trace("ShellExecute: Result:");
-			$this->Trace(RenderBool($bResult));
-			$this->Trace("ShellExecute: stdout:");
-			$this->Trace($arrayResult["stdout"]);
-			$this->Trace("ShellExecute: stderr:");
-			$this->Trace($arrayResult["stderr"]);
-
-			DeleteFile($strFilePath,true);
-				
 			if ($bResult != true)
 			{
 				$this->Trace("GPG_Decrypt: ShellExecute returned false.");
@@ -866,13 +1175,33 @@
 		protected
 		function GPG_IsValidPublicKey($strPublicKey)
 		{
-			return true;	
+			$nStart = strpos($strPublicKey, "-----BEGIN PGP PUBLIC KEY BLOCK-----");
+			$nEnd = strpos($strPublicKey, "-----END PGP PUBLIC KEY BLOCK-----");
+			if ($nStart === false)
+			{
+				return false;
+			}
+			if ($nEnd === false)
+			{
+				return false;
+			}
+			return $nEnd > $nStart;	
 		}
 
 		protected
 		function GPG_IsValidPrivateKey($strPrivateKey)
 		{
-			return true;	
+			$nStart = strpos($strPrivateKey, "-----BEGIN PGP PRIVATE KEY BLOCK-----");
+			$nEnd = strpos($strPrivateKey, "-----END PGP PRIVATE KEY BLOCK-----");
+			if ($nStart === false)
+			{
+				return false;
+			}
+			if ($nEnd === false)
+			{
+				return false;
+			}
+			return $nEnd > $nStart;	
 		}
 		
 		protected

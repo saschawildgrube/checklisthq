@@ -1,7 +1,7 @@
 <?php
 	
-	define('WDK_VERSION', '0.0.82');
-	define('WDK_VERSION_DATE', '2026-11-28');
+	define('WDK_VERSION', '0.0.83');
+	define('WDK_VERSION_DATE', '2026-12-25');
 	define('WDK_COPYRIGHT_SINCE', '2005');
 	
 	function GetVersionInfoWDK()

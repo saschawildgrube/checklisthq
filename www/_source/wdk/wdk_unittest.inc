@@ -223,16 +223,27 @@
 			
 			//$this->Trace("Timeout : ".$nTimeoutSeconds);
 
-			$strResponse = HttpRequest(
-				$strURL,
-				$arrayParams,
-				$strMode,
-				$nTimeoutSeconds,
-				$arrayCookies,
-				$arrayHeaders,
-				true);
+			$arrayHttpRequest = array
+				(
+					"url" => $strURL,
+					"mode" => $strMode,
+					"timeout" => (int)$nTimeoutSeconds,
+					"cookies" => $arrayCookies,
+					"headers" => $arrayHeaders,
+					"headersinoutput" => true,
+					"verifytls" => true
+				);
+			if (StringLowerCase($strMode) == "get")
+			{
+				$arrayHttpRequest["params"] = $arrayParams;
+			}
+			else
+			{
+				$arrayHttpRequest["body"] = $arrayParams;
+			}
+			$strResponse = HttpRequest($arrayHttpRequest);
 				
-			if ($strResponse == false)
+			if ($strResponse === false)
 			{
 				$this->Trace("Failed to load $strURL");
 				if ($bSetRequestErrorOnTimeout == true)
@@ -247,7 +258,7 @@
 				return false;
 			}
 			
-			if ($strResponse != false)
+			if ($strResponse !== false)
 			{
 				$arrayResponse = ParseHttpResponse($strResponse);
 				$strStatusCode = ArrayGetValue($arrayResponse,'statuscode');

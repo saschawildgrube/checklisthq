@@ -335,7 +335,13 @@
 				$stopwatch = new CStopWatch();
 				$stopwatch->Start();
 	
-				$strTestLog = HttpRequest($strTestURL,array(),"get",$this->GetTestRequestTimeout()); 
+				$strTestLog = HttpRequest(
+					array
+					(
+						"url" => $strTestURL,
+						"timeout" => (int)$this->GetTestRequestTimeout(),
+						"verifytls" => true
+					)); 
 	
 				$stopwatch->Stop();
 				$fRuntimeSeconds = $stopwatch->GetSeconds();

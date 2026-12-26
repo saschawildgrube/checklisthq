@@ -27,3 +27,14 @@ $iconspin = new CIconElement($this->GetWebsite(), 'spin');
 $strOutput .= $iconspin->RenderIcon('spinner');
 $strOutput .= $iconspin->RenderIcon('refresh');
 $strOutput .= $iconspin->RenderIcon('circle-o-notch');
+
+// Optional variants: solid/fas, regular/far, brands/fab.
+$strOutput .= $icon->RenderIcon('star', 'regular');
+$strOutput .= $icon->RenderIcon('github', 'brands');
+// Omit the variant to preserve the v4 meaning of names that also exist in v5.
+$strOutput .= $icon->RenderIcon('arrows-alt'); // v4 fullscreen: expand-arrows-alt
+$strOutput .= $icon->RenderIcon('arrows-alt', 'solid'); // native v5 movement arrows
+// Generic output items also accept: {ICON id="star" variant="regular"}
+// Only select variants available for the icon in Font Awesome Free.
+// New v5 brands require an explicit brands variant; explicit variants use native v5 names.
+$strOutput .= $icon->RenderIcon('discord', 'brands');

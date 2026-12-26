@@ -352,14 +352,14 @@
 			}
 			
 			$strHttpOutput = HttpRequest(
-				"http://".$strURL,
-				array(),
-				"get",
-				5,
-				array(),
-				array(),
-				true);
-			if ($strHttpOutput == false)
+				array
+				(
+					"url" => "http://".$strURL,
+					"timeout" => 5,
+					"headersinoutput" => true,
+					"verifytls" => true
+				));
+			if ($strHttpOutput === false)
 			{
 				$strHttpOutput = "?TID_HOSTCHECK_ERROR_HTTP?";
 			}
@@ -372,14 +372,14 @@
 			
 			// HTTPS output
 			$strHttpsOutput = HttpRequest(
-				"https://".$strURL,
-				array(),
-				"get",
-				5,
-				array(),
-				array(),
-				true);
-			if ($strHttpsOutput == false)
+				array
+				(
+					"url" => "https://".$strURL,
+					"timeout" => 5,
+					"headersinoutput" => true,
+					"verifytls" => true
+				));
+			if ($strHttpsOutput === false)
 			{
 				$strHttpsOutput = "?TID_HOSTCHECK_ERROR_HTTPS?";
 			} 
