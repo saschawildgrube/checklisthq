@@ -166,7 +166,6 @@
 						'/VerifyTextID/',
 						'/GetInvalidTextIDs/',
 						'/wdk_dns.inc/',
-						'/mysql_/',
 						'/MakeSQL_Assignment\(/',
 						"/MakeSQL_Value\(/",
 						"/MakeSQL_Field\(/",
@@ -250,33 +249,16 @@
 						'/\%P/',		
 						'/\%e/',
 						'/\%m/',
-						'/\%d/',	
+						'/\%d/',
 						'/utf8_encode\(/',
 						'/utf8_decode\(/',
 					);
 				
-				if ($strFileName != 'wdk_filesys.inc')
-				{
-					$arrayRegExp[] = '/unlink\(/';
-				}					
-
-				if ($strFileName != 'wdk_url.inc')
-				{
-					$arrayRegExp[] = '/urlencode\(/';
-				}
 
 				if ($strFileName != 'wdk_element.inc')
 				{
 					$arrayRegExp[] = '/$this->m_strLayoutHTML;/';  
 				}
-
-				/*
-				if ($strFileName != 'wdk_json.inc')
-				{
-					$arrayRegExp[] = '/json_encode\(/';
-					$arrayRegExp[] = '/json_decode\(/';
-				}
-					*/
 			}
 			else if (	$strExtention == 'htm'
 						||  $strExtention == 'cfg')

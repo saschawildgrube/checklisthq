@@ -60,15 +60,11 @@ a.active.list-group-item:focus,
 
 
 /* Progress indicator */
+/* Show immediately: navigation can interrupt a width or opacity transition. */
 .wdk-progressindicator
 {
-  display: inline-block;
-  opacity: 0;
-  max-width: 0;
-  -webkit-transition: opacity 0.25s, max-width 0.45s;
-  -moz-transition: opacity 0.25s, max-width 0.45s;
-  -o-transition: opacity 0.25s, max-width 0.45s;
-  transition: opacity 0.25s, max-width 0.45s;
+  display: none;
+  white-space: nowrap;
 }
 .wdk-progressindicator-container.active
 {
@@ -76,6 +72,5 @@ a.active.list-group-item:focus,
 }
 .wdk-progressindicator-container.active .wdk-progressindicator
 {
-  opacity: 1;
-  max-width: 50px;
+  display: inline-block;
 }

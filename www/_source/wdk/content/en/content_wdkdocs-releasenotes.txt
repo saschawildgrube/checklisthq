@@ -1,4 +1,29 @@
 ={WDK} Release Notes= 
+==Version 0.0.84==
+Baselined 2026-12-28
+* '''IMPORTANT'''
+** No issues
+* Security
+** No changes
+* Defects
+** Fixed AI-introduced issue in IsFile().
+* New features
+** No changes
+* Improvements
+** The spinning wheel to indicate loading progress in buttons in mobile now longer overlaps the button text. 
+* Discontinued
+** No changes
+* Quality
+** Extended security/php with branch-specific PHP2Shell version checks for CVE-2026-109618 and CVE-2026-109619. Requires PHP 8.2.35, 8.3.36, 8.4.27, 8.5.12 or a later stable branch. Reports upgrade and worker-restart guidance; vendor backports cannot be detected by this version-based check.
+** Renamed test group (folder) "sourcefiles" to "code".
+** Added new test code/usewdk which identifies low level functions and classes where a WDK wrapper exists and should be used.
+** Moved tests related to CSecureDataContainer into group (folder) "wdk-securedatacontainer.
+** Split the test securedatacontainer_formats into multiple tests to prevent timeout issues.
+** Added new test code/antipattern in which coding anti-patterns will be collected and validated. The test is yet inactive, as the existing WDK codebase is not yet fully compliant.
+* Refactoring
+** No changes
+* Documentation
+** No changes
 ==Version 0.0.83==
 Baselined 2026-12-25
 * '''IMPORTANT'''

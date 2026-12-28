@@ -12,11 +12,8 @@
 * Update version information in wdk.inc and add the baseline date
 * Update system requirements (versions) in wdk_website.inc (search for "WDK_SYSTEMREQUIREMENT_")
 * Test the updated version information in your lab environment
-* Zip the wdk folder and archive the zip file in the baseline folder 
-* Remove the ".git" folder from the zip file if contained
 * Commit and sync GitHub repository
-* Create a Tag named like the version
-* Create a Release named like the version
+* Create a Release and a Tag named like the version
 * Publish {WDK} on websitedevkit.com
 * Publish {WDK} on steelphp.com
 * Post on [https://www.linkedin.com linkedin.com]

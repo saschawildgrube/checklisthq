@@ -12,12 +12,11 @@
 					"command" => '[ -f "'.$strFilePath.'" ]'
 				)
 			);
-			$bResultSE = ($arrayResult !== false);
-			if ($bResultSE == false)
+			if ($arrayResult === false)
 			{
 				return IsFile($strFilePath,false);	
 			}
-			if ($arrayResult['return'] == 0)
+			if (ArrayGetValue($arrayResult,'return') == 0)
 			{
 				return true;	
 			}
